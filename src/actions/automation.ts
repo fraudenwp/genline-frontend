@@ -8,6 +8,8 @@ import {
   AutomationBlockConnection,
   AutomationBlockConnectionCreate,
   AutomationBlockConnectionUpdate,
+  AutomationExecution,
+  AutomationBlockExecution,
 } from '../types/automation';
 import axios, { endpoints } from '../utils/axios';
 
@@ -131,5 +133,23 @@ export async function executeAutomation(
   const res = await axios.post(`${AUTOMATION_ENDPOINT}${automationId}/execute`, {
     starting_block_id: startingBlockId,
   });
+  return res.data;
+}
+
+export async function fetchAutomationExecutions(
+  automationId: string,
+  skip: number = 0,
+  limit: number = 50
+): Promise<AutomationExecution[]> {
+  const res = await axios.get(endpoints.automation.executions(automationId), {
+    params: { skip, limit },
+  });
+  return res.data;
+}
+
+export async function fetchBlockExecutions(
+  executionId: string
+): Promise<AutomationBlockExecution[]> {
+  const res = await axios.get(endpoints.automation.blockExecutions(executionId));
   return res.data;
 }

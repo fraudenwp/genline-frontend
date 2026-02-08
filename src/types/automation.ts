@@ -59,6 +59,30 @@ export interface AutomationBlockConnection extends AutomationBlockConnectionBase
   updated_at?: string | null;
 }
 
+// ========== Execution Types ==========
+
+export interface AutomationExecution {
+  id: string;
+  automation_id: string;
+  user_id: string;
+  status: 'running' | 'completed' | 'failed';
+  started_at: string;
+  completed_at?: string | null;
+  error_message?: string | null;
+}
+
+export interface AutomationBlockExecution {
+  id: string;
+  execution_id: string;
+  block_id: string;
+  status: 'running' | 'completed' | 'failed';
+  input_data?: Record<string, any> | null;
+  output_data?: Record<string, any> | null;
+  error_message?: string | null;
+  started_at: string;
+  completed_at?: string | null;
+}
+
 // ========== Zod Schemas ==========
 
 // Automation Schemas

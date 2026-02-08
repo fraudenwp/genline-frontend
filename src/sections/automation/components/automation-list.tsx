@@ -72,13 +72,13 @@ function AutomationCard({ automation, onEdit, onDelete, onExecute }: AutomationC
     <Card
       sx={{
         height: '100%',
-        background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%)',
-        border: '1px solid rgba(139, 92, 246, 0.3)',
-        transition: 'all 0.3s ease',
+        background: '#ffffff',
+        border: '1px solid #d2d2d7',
+        boxShadow: 'none',
+        transition: 'border-color 0.15s',
         '&:hover': {
-          transform: 'translateY(-4px)',
-          boxShadow: '0 8px 24px rgba(139, 92, 246, 0.3)',
-          border: '1px solid rgba(139, 92, 246, 0.6)',
+          borderColor: '#1d1d1f',
+          boxShadow: 'none',
         },
       }}
     >
@@ -86,7 +86,7 @@ function AutomationCard({ automation, onEdit, onDelete, onExecute }: AutomationC
         <CardContent>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Icon icon="mdi:robot" width={24} height={24} color="#8b5cf6" />
+              <Icon icon="mdi:robot" width={24} height={24} color="#1d1d1f" />
               <Typography variant="h6" component="div" sx={{ fontWeight: 600 }}>
                 {automation.name}
               </Typography>
@@ -94,7 +94,7 @@ function AutomationCard({ automation, onEdit, onDelete, onExecute }: AutomationC
             <IconButton
               size="small"
               onClick={handleMenuOpen}
-              sx={{ color: 'rgba(255,255,255,0.7)' }}
+              sx={{ color: '#6e6e73' }}
             >
               <Icon icon="mdi:dots-vertical" width={20} height={20} />
             </IconButton>
@@ -139,17 +139,16 @@ function AutomationCard({ automation, onEdit, onDelete, onExecute }: AutomationC
           </Box>
 
           {/* Execute Button */}
-          <Box sx={{ mt: 3, pt: 2, borderTop: '1px solid rgba(139, 92, 246, 0.2)' }}>
+          <Box sx={{ mt: 3, pt: 2, borderTop: '1px solid #d2d2d7' }}>
             <Button
               fullWidth
               variant="contained"
               onClick={handleExecute}
               startIcon={<Icon icon="mdi:play" width={20} height={20} />}
               sx={{
-                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                '&:hover': {
-                  background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-                },
+                background: '#34c759',
+                color: '#ffffff',
+                '&:hover': { background: '#28a745' },
               }}
             >
               Çalıştır
@@ -354,10 +353,9 @@ export default function AutomationList() {
           startIcon={<Icon icon="mdi:plus" width={20} height={20} />}
           onClick={handleCreate}
           sx={{
-            background: 'linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%)',
-            '&:hover': {
-              background: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-            },
+            background: '#0071e3',
+            color: '#ffffff',
+            '&:hover': { background: '#0058b0' },
           }}
         >
           Yeni Otomasyon
@@ -376,7 +374,7 @@ export default function AutomationList() {
             textAlign: 'center',
           }}
         >
-          <Icon icon="mdi:robot-outline" width={80} height={80} color="rgba(139, 92, 246, 0.5)" />
+          <Icon icon="mdi:robot-outline" width={80} height={80} color="#d2d2d7" />
           <Typography variant="h6" sx={{ mt: 2, mb: 1 }}>
             Henüz otomasyon yok
           </Typography>
@@ -415,15 +413,15 @@ export default function AutomationList() {
         fullWidth
         PaperProps={{
           sx: {
-            background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%)',
-            backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(139, 92, 246, 0.3)',
+            background: '#ffffff',
+            border: '1px solid #d2d2d7',
+            boxShadow: '0 4px 24px rgba(0,0,0,0.1)',
           },
         }}
       >
         <DialogTitle sx={{ pb: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Icon icon="mdi:robot" width={28} height={28} color="#8b5cf6" />
+            <Icon icon="mdi:robot" width={28} height={28} color="#1d1d1f" />
             <Typography variant="h6" sx={{ fontWeight: 600 }}>
               Yeni Otomasyon Oluştur
             </Typography>
@@ -444,10 +442,10 @@ export default function AutomationList() {
               sx={{
                 '& .MuiOutlinedInput-root': {
                   '&:hover fieldset': {
-                    borderColor: '#8b5cf6',
+                    borderColor: '#1d1d1f',
                   },
                   '&.Mui-focused fieldset': {
-                    borderColor: '#8b5cf6',
+                    borderColor: '#0071e3',
                   },
                 },
               }}
@@ -465,10 +463,10 @@ export default function AutomationList() {
               sx={{
                 '& .MuiOutlinedInput-root': {
                   '&:hover fieldset': {
-                    borderColor: '#8b5cf6',
+                    borderColor: '#1d1d1f',
                   },
                   '&.Mui-focused fieldset': {
-                    borderColor: '#8b5cf6',
+                    borderColor: '#0071e3',
                   },
                 },
               }}
@@ -496,13 +494,9 @@ export default function AutomationList() {
               )
             }
             sx={{
-              background: 'linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%)',
-              '&:hover': {
-                background: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-              },
-              '&:disabled': {
-                background: 'rgba(139, 92, 246, 0.3)',
-              },
+              background: '#0071e3',
+              color: '#ffffff',
+              '&:hover': { background: '#0058b0' },
             }}
           >
             {creating ? 'Oluşturuluyor...' : 'Oluştur'}
@@ -518,15 +512,15 @@ export default function AutomationList() {
         fullWidth
         PaperProps={{
           sx: {
-            background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%)',
-            backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(139, 92, 246, 0.3)',
+            background: '#ffffff',
+            border: '1px solid #d2d2d7',
+            boxShadow: '0 4px 24px rgba(0,0,0,0.1)',
           },
         }}
       >
         <DialogTitle sx={{ pb: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Icon icon="mdi:pencil" width={28} height={28} color="#8b5cf6" />
+            <Icon icon="mdi:pencil" width={28} height={28} color="#1d1d1f" />
             <Typography variant="h6" sx={{ fontWeight: 600 }}>
               Otomasyonu Düzenle
             </Typography>
@@ -547,10 +541,10 @@ export default function AutomationList() {
               sx={{
                 '& .MuiOutlinedInput-root': {
                   '&:hover fieldset': {
-                    borderColor: '#8b5cf6',
+                    borderColor: '#1d1d1f',
                   },
                   '&.Mui-focused fieldset': {
-                    borderColor: '#8b5cf6',
+                    borderColor: '#0071e3',
                   },
                 },
               }}
@@ -568,10 +562,10 @@ export default function AutomationList() {
               sx={{
                 '& .MuiOutlinedInput-root': {
                   '&:hover fieldset': {
-                    borderColor: '#8b5cf6',
+                    borderColor: '#1d1d1f',
                   },
                   '&.Mui-focused fieldset': {
-                    borderColor: '#8b5cf6',
+                    borderColor: '#0071e3',
                   },
                 },
               }}
@@ -599,13 +593,9 @@ export default function AutomationList() {
               )
             }
             sx={{
-              background: 'linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%)',
-              '&:hover': {
-                background: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-              },
-              '&:disabled': {
-                background: 'rgba(139, 92, 246, 0.3)',
-              },
+              background: '#0071e3',
+              color: '#ffffff',
+              '&:hover': { background: '#0058b0' },
             }}
           >
             {updating ? 'Güncelleniyor...' : 'Güncelle'}

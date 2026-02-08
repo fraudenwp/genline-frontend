@@ -57,6 +57,8 @@ export const endpoints = {
     root: '/automation/',
     block: '/automation/block/',
     connection: '/automation/connection/',
+    executions: (id: string) => `/automation/${id}/executions/`,
+    blockExecutions: (id: string) => `/automation/executions/${id}/block-executions/`,
   },
 
 };

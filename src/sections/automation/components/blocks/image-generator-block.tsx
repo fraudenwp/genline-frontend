@@ -11,11 +11,10 @@ const ImageIcon = () => <Icon icon="mdi:image" width={20} height={20} />;
 
 export interface ImageGeneratorConfig {
   structuredInput: {
-    prompt?: string;
-    negativePrompt?: string;
-    width?: number;
-    height?: number;
+    model?: 'qwen' | 'nano-banana-pro';
     steps?: number;
+    scale?: number;
+    samples?: number;
     seed?: number;
   };
 }
@@ -27,9 +26,10 @@ export interface ImageGeneratorBlockData extends BaseBlockData {
 
 // ========== Image Generator Block Component ==========
 
-export const ImageGeneratorBlock = memo(({ data, selected }: NodeProps) => {
+export const ImageGeneratorBlock = memo(({ id, data, selected }: NodeProps) => {
   return (
     <BaseBlock
+      id={id}
       data={data as ImageGeneratorBlockData}
       selected={selected}
       icon={<ImageIcon />}
@@ -46,12 +46,11 @@ ImageGeneratorBlock.displayName = 'ImageGeneratorBlock';
 
 export const defaultImageGeneratorConfig: ImageGeneratorConfig = {
   structuredInput: {
-    prompt: '',
-    negativePrompt: '',
-    width: 512,
-    height: 512,
-    steps: 20,
-    seed: -1,
+    model: 'qwen',
+    steps: 25,
+    scale: 3.5,
+    samples: 1,
+    seed: 0,
   },
 };
 

@@ -23,7 +23,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { Icon } from '@iconify/react';
 import { Box, Button, CircularProgress, Alert, IconButton } from '@mui/material';
-import { ImageGeneratorBlock, createImageGeneratorNode, defaultImageGeneratorConfig } from './components/blocks';
+import { ImageGeneratorBlock, createImageGeneratorNode, defaultImageGeneratorConfig, InputBlock, createInputNode, defaultInputConfig, StyleBlock, createStyleNode, defaultStyleConfig } from './components/blocks';
 import BlockConfigPanel from './components/block-config-panel';
 import {
   fetchAutomation,
@@ -38,12 +38,34 @@ import {
 } from '../../actions/automation';
 import type { Automation, AutomationBlock, AutomationBlockConnection } from '../../types/automation';
 
-// Icon component wrapper
+// Icon component wrappers
 const ImageIcon = ({ className }: { className?: string }) => (
   <Icon icon="mdi:image" className={className} width={20} height={20} />
 );
 
+const InputIcon = ({ className }: { className?: string }) => (
+  <Icon icon="mdi:import" className={className} width={20} height={20} />
+);
+
+const StyleIcon = ({ className }: { className?: string }) => (
+  <Icon icon="mdi:palette" className={className} width={20} height={20} />
+);
+
 const blockTypes = [
+  {
+    type: 'input',
+    label: 'Input',
+    color: 'bg-gray-500',
+    icon: InputIcon,
+    description: 'Veri girişi'
+  },
+  {
+    type: 'style',
+    label: 'Style',
+    color: 'bg-blue-500',
+    icon: StyleIcon,
+    description: 'Stil ve kısıtlamalar'
+  },
   {
     type: 'imageGenerator',
     label: 'Image Generator',
@@ -62,37 +84,27 @@ function Sidebar() {
   };
 
   return (
-    <aside className="w-64 bg-gray-900 text-white p-4 border-r border-gray-700">
-      <h2 className="text-xl font-bold mb-6">Automation Blocks</h2>
-      <div className="space-y-3">
-        {blockTypes.map((block) => {
-          const IconComponent = block.icon;
-          return (
-            <div
-              key={block.type}
-              className={`${block.color} bg-opacity-20 backdrop-blur-sm p-4 rounded-lg cursor-move hover:shadow-lg hover:shadow-purple-500/50 transition-all border-2 border-purple-500/30 hover:border-purple-500`}
-              draggable
-              onDragStart={(e) => onDragStart(e, block.type, block.label, block.description)}
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <IconComponent className="text-purple-400" />
-                <div className="font-semibold text-white">{block.label}</div>
-              </div>
-              <div className="text-xs text-gray-400 mt-1">{block.description}</div>
-              <div className="text-xs text-gray-500 mt-2">Sürükle ve bırak</div>
+    <aside style={{ width: 200, background: '#ffffff', borderRight: '1px solid #d2d2d7', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ fontSize: 11, fontWeight: 600, color: '#6e6e73', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 }}>Bloklar</div>
+      {blockTypes.map((block) => {
+        const IconComponent = block.icon;
+        return (
+          <div
+            key={block.type}
+            style={{ padding: '10px 12px', cursor: 'grab', border: '1px solid #d2d2d7', background: '#f5f5f7', transition: 'border-color 0.15s' }}
+            draggable
+            onDragStart={(e) => onDragStart(e, block.type, block.label, block.description)}
+            onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#1d1d1f')}
+            onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#d2d2d7')}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
+              <IconComponent />
+              <div style={{ fontWeight: 500, fontSize: 13, color: '#1d1d1f' }}>{block.label}</div>
             </div>
-          );
-        })}
-      </div>
-      <div className="mt-8 p-3 bg-gray-800 rounded text-sm text-gray-300">
-        <p className="font-semibold mb-2">Nasıl Kullanılır:</p>
-        <ul className="text-xs space-y-1 list-disc list-inside">
-          <li>Block'ları sürükle</li>
-          <li>Canvas'a bırak</li>
-          <li>Bağlantılar oluştur</li>
-          <li>Block'a tıkla düzenle</li>
-        </ul>
-      </div>
+            <div style={{ fontSize: 11, color: '#6e6e73' }}>{block.description}</div>
+          </div>
+        );
+      })}
     </aside>
   );
 }
@@ -119,6 +131,8 @@ function FlowCanvas() {
   // Register custom node types
   const nodeTypesConfig: NodeTypes = useMemo(
     () => ({
+      input: InputBlock,
+      style: StyleBlock,
       imageGenerator: ImageGeneratorBlock,
     }),
     []
@@ -153,8 +167,11 @@ function FlowCanvas() {
           const blockConfig = block.config as any;
           const { position, label, ...actualConfig } = blockConfig || {};
 
-          // Merge with default config for image-generator blocks
+          // Merge with default config based on block type
           let mergedConfig = actualConfig;
+          let defaultLabel = 'Block';
+          let defaultDescription = '';
+
           if (block.type === 'image-generator') {
             mergedConfig = {
               structuredInput: {
@@ -162,6 +179,26 @@ function FlowCanvas() {
                 ...(actualConfig.structuredInput || {}),
               },
             };
+            defaultLabel = 'Image Generator';
+            defaultDescription = 'AI görsel oluşturucu';
+          } else if (block.type === 'input') {
+            mergedConfig = {
+              structuredInput: {
+                ...defaultInputConfig.structuredInput,
+                ...(actualConfig.structuredInput || {}),
+              },
+            };
+            defaultLabel = 'Input';
+            defaultDescription = 'Veri girişi';
+          } else if (block.type === 'style') {
+            mergedConfig = {
+              structuredInput: {
+                ...defaultStyleConfig.structuredInput,
+                ...(actualConfig.structuredInput || {}),
+              },
+            };
+            defaultLabel = 'Style';
+            defaultDescription = 'Stil ve kısıtlamalar';
           }
 
           return {
@@ -169,9 +206,9 @@ function FlowCanvas() {
             type: nodeType,
             position: position || { x: 0, y: 0 },
             data: {
-              label: label || 'Image Generator',
+              label: label || defaultLabel,
               type: block.type,
-              description: 'AI görsel oluşturucu',
+              description: defaultDescription,
               config: mergedConfig,
             } as Record<string, unknown>,
           };
@@ -230,6 +267,9 @@ function FlowCanvas() {
 
       const currentAutomationId = automation.id;
 
+      // Map from temp node IDs to backend block IDs
+      const nodeIdMapping = new Map<string, string>();
+
       // Save all blocks
       for (const node of nodes) {
         const existingBlock = blockMapRef.current.get(node.id);
@@ -251,19 +291,52 @@ function FlowCanvas() {
         } else {
           const newBlock = await createAutomationBlock(blockData);
           blockMapRef.current.set(newBlock.id, newBlock);
+          // Track the mapping from temp ID to backend UUID
+          nodeIdMapping.set(node.id, newBlock.id);
         }
       }
 
-      // Save all connections
+      // Update node IDs in state to use backend UUIDs
+      if (nodeIdMapping.size > 0) {
+        setNodes((nds) =>
+          nds.map((n) => {
+            const backendId = nodeIdMapping.get(n.id);
+            return backendId ? { ...n, id: backendId } : n;
+          })
+        );
+        setEdges((eds) =>
+          eds.map((e) => ({
+            ...e,
+            source: nodeIdMapping.get(e.source) || e.source,
+            target: nodeIdMapping.get(e.target) || e.target,
+          }))
+        );
+      }
+
+      // Save all connections (using resolved backend IDs)
+      const edgeIdMapping = new Map<string, string>(); // tempEdgeId → backendConnectionId
       for (const edge of edges) {
+        const fromBlockId = nodeIdMapping.get(edge.source) || edge.source;
+        const toBlockId = nodeIdMapping.get(edge.target) || edge.target;
         const existingConnection = connectionMapRef.current.get(edge.id);
         if (!existingConnection) {
           const newConnection = await createAutomationBlockConnection({
-            from_block_id: edge.source,
-            to_block_id: edge.target,
+            from_block_id: fromBlockId,
+            to_block_id: toBlockId,
           });
           connectionMapRef.current.set(newConnection.id, newConnection);
+          edgeIdMapping.set(edge.id, newConnection.id);
         }
+      }
+
+      // Update edge IDs to use backend connection UUIDs
+      if (edgeIdMapping.size > 0) {
+        setEdges((eds) =>
+          eds.map((e) => {
+            const backendId = edgeIdMapping.get(e.id);
+            return backendId ? { ...e, id: backendId } : e;
+          })
+        );
       }
 
       alert('Otomasyon başarıyla kaydedildi!');
@@ -277,6 +350,36 @@ function FlowCanvas() {
 
   const onConnect = useCallback(
     async (params: Connection) => {
+      // Validation: Check if target block already has an incoming connection
+      const targetNode = nodes.find((n) => n.id === params.target);
+      const sourceNode = nodes.find((n) => n.id === params.source);
+
+      if (!targetNode || !sourceNode) return;
+
+      // Check if target already has an incoming edge
+      const existingIncomingEdge = edges.find((e) => e.target === params.target);
+
+      if (existingIncomingEdge) {
+        setError(
+          `"${targetNode.data.label}" bloğu zaten bir girişe sahip. Her blok sadece bir giriş alabilir.`
+        );
+        return;
+      }
+
+      // Validation: Image Generator can only receive input from Style block
+      if (targetNode.data.type === 'image-generator' && sourceNode.data.type !== 'style') {
+        setError(
+          'Image Generator bloğu sadece Style bloğundan girdi alabilir. Doğru sıralama: Input → Style → Image Generator'
+        );
+        return;
+      }
+
+      // Validation: Style block should receive input from Input block
+      if (targetNode.data.type === 'style' && sourceNode.data.type !== 'input') {
+        setError('Style bloğu sadece Input bloğundan girdi alabilir.');
+        return;
+      }
+
       const newEdge = {
         id: `edge-${Date.now()}`,
         source: params.source!,
@@ -284,7 +387,7 @@ function FlowCanvas() {
       };
       setEdges((eds) => addEdge(newEdge, eds));
     },
-    [setEdges]
+    [setEdges, nodes, edges, setError]
   );
 
   const handleNodesChange = useCallback(
@@ -339,16 +442,44 @@ function FlowCanvas() {
 
       if (!type) return;
 
-      const position = screenToFlowPosition({
+      // Validation: Image Generator cannot be the first block
+      if (type === 'imageGenerator' && nodes.length === 0) {
+        setError('Image Generator ilk block olamaz! Önce bir Input block ekleyin.');
+        return;
+      }
+
+      let position = screenToFlowPosition({
         x: event.clientX,
         y: event.clientY,
       });
+
+      // Offset position if overlapping with existing nodes
+      const NODE_WIDTH = 200;
+      const NODE_HEIGHT = 80;
+      const isOverlapping = (pos: { x: number; y: number }) =>
+        nodes.some(
+          (n) =>
+            Math.abs(n.position.x - pos.x) < NODE_WIDTH &&
+            Math.abs(n.position.y - pos.y) < NODE_HEIGHT
+        );
+
+      let offset = 0;
+      while (isOverlapping(position)) {
+        offset += 20;
+        position = { x: position.x + offset, y: position.y + offset };
+      }
 
       const nodeId = `node-${Date.now()}`;
       let newNode: Node;
 
       // Create node based on type
       switch (type) {
+        case 'input':
+          newNode = createInputNode(nodeId, position) as Node;
+          break;
+        case 'style':
+          newNode = createStyleNode(nodeId, position) as Node;
+          break;
         case 'imageGenerator':
           newNode = createImageGeneratorNode(nodeId, position) as Node;
           break;
@@ -363,7 +494,7 @@ function FlowCanvas() {
 
       setNodes((nds) => [...nds, newNode]);
     },
-    [screenToFlowPosition, setNodes]
+    [screenToFlowPosition, setNodes, nodes.length, setError]
   );
 
   const onDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
@@ -424,10 +555,10 @@ function FlowCanvas() {
         <IconButton
           onClick={() => router.push('/dashboard/automation')}
           sx={{
-            background: 'rgba(0,0,0,0.7)',
-            backdropFilter: 'blur(10px)',
-            color: 'white',
-            '&:hover': { background: 'rgba(0,0,0,0.8)' },
+            background: '#ffffff',
+            border: '1px solid #d2d2d7',
+            color: '#1d1d1f',
+            '&:hover': { background: '#f5f5f7' },
           }}
         >
           <Icon icon="mdi:arrow-left" width={24} height={24} />
@@ -436,15 +567,28 @@ function FlowCanvas() {
         <Box sx={{ flex: 1 }} />
 
         <Button
+          variant="outlined"
+          onClick={() => router.push(`/dashboard/automation/${automation?.id}/executions`)}
+          startIcon={<Icon icon="mdi:history" width={20} height={20} />}
+          sx={{
+            borderColor: '#d2d2d7',
+            color: '#1d1d1f',
+            background: '#ffffff',
+            '&:hover': { borderColor: '#1d1d1f', background: '#f5f5f7' },
+          }}
+        >
+          Sonuçlar
+        </Button>
+
+        <Button
           variant="contained"
           onClick={handleExecute}
           disabled={executing}
           startIcon={executing ? <CircularProgress size={16} /> : <Icon icon="mdi:play" width={20} height={20} />}
           sx={{
-            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-            '&:hover': {
-              background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-            },
+            background: '#34c759',
+            color: '#ffffff',
+            '&:hover': { background: '#28a745' },
           }}
         >
           {executing ? 'Çalıştırılıyor...' : 'Çalıştır'}
@@ -456,10 +600,9 @@ function FlowCanvas() {
           disabled={saving}
           startIcon={saving ? <CircularProgress size={16} /> : <Icon icon="mdi:content-save" width={20} height={20} />}
           sx={{
-            background: 'linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%)',
-            '&:hover': {
-              background: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-            },
+            background: '#0071e3',
+            color: '#ffffff',
+            '&:hover': { background: '#0058b0' },
           }}
         >
           {saving ? 'Kaydediliyor...' : 'Kaydet'}
@@ -476,7 +619,7 @@ function FlowCanvas() {
       )}
 
       <ReactFlow
-        colorMode='dark'
+        colorMode='light'
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypesConfig}
@@ -488,20 +631,23 @@ function FlowCanvas() {
         onDragOver={onDragOver}
         elevateNodesOnSelect={false}
         nodesDraggable={true}
+        snapToGrid={true}
+        snapGrid={[20, 20]}
+        deleteKeyCode="Delete"
         fitView
         defaultEdgeOptions={{
           style: {
-            stroke: '#ffffff',
-            strokeWidth: 2,
+            stroke: '#1d1d1f',
+            strokeWidth: 1.5,
           },
         }}
       >
         <Controls />
         <MiniMap
-          nodeColor={() => '#ffffff'}
-          maskColor="rgba(0, 0, 0, 0.8)"
+          nodeColor={() => '#d2d2d7'}
+          maskColor="rgba(245, 245, 247, 0.8)"
         />
-        <Background variant={BackgroundVariant.Dots} gap={16} size={2} color="rgb(255, 255, 255)" />
+        <Background variant={BackgroundVariant.Dots} gap={16} size={1} color="#d2d2d7" />
       </ReactFlow>
 
       {/* Block Config Panel */}
@@ -517,7 +663,7 @@ function FlowCanvas() {
 export default function Canvas() {
   return (
     <ReactFlowProvider>
-      <div className="flex w-screen h-screen">
+      <div style={{ display: 'flex', width: '100%', height: '100%', background: '#f5f5f7' }}>
         <Sidebar />
         <FlowCanvas />
       </div>

@@ -5,15 +5,13 @@ import { NodeProps } from '@xyflow/react';
 import { Icon } from '@iconify/react';
 import { BaseBlock, BaseBlockData } from './base-block';
 
-const InputIcon = () => <Icon icon="mdi:text-box" width={20} height={20} />;
+const InputIcon = () => <Icon icon="mdi:import" width={20} height={20} />;
 
 // ========== Input Block Types ==========
 
 export interface InputConfig {
   structuredInput: {
-    textInput?: string;
-    numberInput?: number;
-    jsonInput?: string;
+    prompt?: string;
   };
 }
 
@@ -24,9 +22,10 @@ export interface InputBlockData extends BaseBlockData {
 
 // ========== Input Block Component ==========
 
-export const InputBlock = memo(({ data, selected }: NodeProps) => {
+export const InputBlock = memo(({ id, data, selected }: NodeProps) => {
   return (
     <BaseBlock
+      id={id}
       data={data as InputBlockData}
       selected={selected}
       icon={<InputIcon />}
@@ -43,9 +42,7 @@ InputBlock.displayName = 'InputBlock';
 
 export const defaultInputConfig: InputConfig = {
   structuredInput: {
-    textInput: '',
-    numberInput: 0,
-    jsonInput: '{}',
+    prompt: '',
   },
 };
 

@@ -5,46 +5,68 @@ import { ReactNode } from 'react';
 
 export const themeOptions: ThemeOptions = {
   palette: {
+    mode: 'light',
     background: {
-      default: '#0a0a0f',
-      paper: '#18181b',
+      default: '#f5f5f7',
+      paper: '#ffffff',
     },
-    mode: 'dark',
     primary: {
-      main: '#fafafa',
-      light: '#ffffff',
-      dark: '#e5e5e5',
+      main: '#0071e3',
+      light: '#2997ff',
+      dark: '#0058b0',
     },
     secondary: {
-      main: '#a1a1aa',
-      light: '#d4d4d8',
-      dark: '#71717a',
+      main: '#6e6e73',
+      light: '#8e8e93',
+      dark: '#48484a',
     },
     text: {
-      primary: '#fafafa',
-      secondary: '#a1a1aa',
+      primary: '#1d1d1f',
+      secondary: '#6e6e73',
     },
-    divider: 'rgba(255, 255, 255, 0.1)',
+    divider: '#d2d2d7',
     action: {
-      hover: 'rgba(255, 255, 255, 0.08)',
-      selected: 'rgba(255, 255, 255, 0.12)',
+      hover: 'rgba(0, 0, 0, 0.04)',
+      selected: 'rgba(0, 113, 227, 0.08)',
+    },
+    error: {
+      main: '#ff3b30',
+    },
+    success: {
+      main: '#34c759',
+    },
+    warning: {
+      main: '#ff9500',
     },
   },
   typography: {
     fontFamily: 'var(--font-jost)',
     fontSize: 15,
     allVariants: {
-      color: '#fafafa',
+      color: '#1d1d1f',
     },
   },
   shape: {
-    borderRadius: 16,
+    borderRadius: 0,
   },
   components: {
     MuiPaper: {
       styleOverrides: {
         root: {
           backgroundImage: 'none',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+        },
+      },
+    },
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          textTransform: 'none',
+          fontWeight: 500,
+          boxShadow: 'none',
+          '&:hover': {
+            boxShadow: 'none',
+          },
         },
       },
     },
