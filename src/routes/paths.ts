@@ -10,6 +10,7 @@ const ROOTS = {
 export const paths = {
   page404: '/error/404',
   page500: '/error/500',
+  dashboard: '/dashboard',
   // AUTH
   auth: {
     signIn: `${ROOTS.AUTH}/sign-in`,

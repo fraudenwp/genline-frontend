@@ -38,3 +38,14 @@ export const signUpSchema = z.object({
 
 
 export type SignUpData = z.infer<typeof signUpSchema>;
+
+export const signInSchema = z.object({
+  username: z
+    .string()
+    .min(1, 'Kullanıcı adı gereklidir'),
+  password: z
+    .string()
+    .min(1, 'Şifre gereklidir'),
+});
+
+export type SignInData = z.infer<typeof signInSchema>;

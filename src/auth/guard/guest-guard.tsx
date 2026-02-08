@@ -26,7 +26,7 @@ export function GuestGuard({ children }: Props) {
         return;
       }
       if (authenticated) {
-        router.push(paths.home.root);
+        router.push(paths.dashboard);
         return;
       }
 
