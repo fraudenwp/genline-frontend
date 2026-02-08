@@ -10,9 +10,12 @@ import {
   ListItemText,
   Avatar,
   Divider,
+  IconButton,
 } from '@mui/material';
 import { Icon } from '@iconify/react';
 import { useAuthContext } from 'src/auth/hooks';
+import { signOut } from 'src/auth/context/jwt/action';
+import { toast } from 'sonner';
 
 export default function DashboardSidebar() {
   const pathname = usePathname();
@@ -187,6 +190,20 @@ export default function DashboardSidebar() {
                 {user.username}
               </Typography>
             </Box>
+            <IconButton
+              size="small"
+              onClick={() => {
+                signOut();
+                toast.success('Çıkış yapıldı');
+                window.location.reload();
+              }}
+              sx={{
+                color: '#6e6e73',
+                '&:hover': { color: '#ff3b30', background: 'rgba(255, 59, 48, 0.08)' },
+              }}
+            >
+              <Icon icon="mdi:logout" width={18} />
+            </IconButton>
           </Box>
         </>
       )}

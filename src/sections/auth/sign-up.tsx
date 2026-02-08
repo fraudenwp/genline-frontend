@@ -98,6 +98,7 @@ export default function SignUpView() {
                 width: 64,
                 height: 64,
                 objectFit: 'contain',
+                scale:2.3,
               }}
             />
           </Box>

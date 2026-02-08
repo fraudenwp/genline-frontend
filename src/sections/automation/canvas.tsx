@@ -131,42 +131,96 @@ const blockTypes = [
     label: 'Input',
     color: 'bg-gray-500',
     icon: InputIcon,
-    description: 'Prompt & metin girişi'
+    description: 'Prompt & metin girişi',
+    comingSoon: false,
   },
   {
     type: 'promptEnhancer',
     label: 'Prompt Enhancer',
     color: 'bg-pink-500',
     icon: PromptEnhancerIcon,
-    description: 'GPT-5 ile prompt zenginleştir'
+    description: 'GPT-5 ile prompt zenginleştir',
+    comingSoon: false,
   },
   {
     type: 'style',
     label: 'Style',
     color: 'bg-blue-500',
     icon: StyleIcon,
-    description: 'Stil, boyut & atmosfer'
+    description: 'Stil, boyut & atmosfer',
+    comingSoon: false,
   },
   {
     type: 'imageGenerator',
     label: 'Image Generator',
     color: 'bg-purple-500',
     icon: ImageIcon,
-    description: 'Metinden AI görsel üret'
+    description: 'Metinden AI görsel üret',
+    comingSoon: false,
   },
   {
     type: 'backgroundRemove',
     label: 'Background Remove',
     color: 'bg-orange-500',
     icon: BgRemoveIcon,
-    description: 'Görselin arka planını kaldır'
+    description: 'Görselin arka planını kaldır',
+    comingSoon: false,
   },
   {
     type: 'videoGenerator',
     label: 'Video Generator',
     color: 'bg-red-500',
     icon: VideoIcon,
-    description: 'Kling / Veo ile video üret'
+    description: 'Kling / Veo ile video üret',
+    comingSoon: false,
+  },
+  {
+    type: 'audioGenerator',
+    label: 'Audio Generator',
+    color: 'bg-teal-500',
+    icon: () => <Icon icon="mdi:music-note" width={20} height={20} />,
+    description: 'Metinden müzik & ses üret',
+    comingSoon: true,
+  },
+  {
+    type: 'imageUpscaler',
+    label: 'Image Upscaler',
+    color: 'bg-indigo-500',
+    icon: () => <Icon icon="mdi:arrow-expand-all" width={20} height={20} />,
+    description: 'Görseli yükselt & iyileştir',
+    comingSoon: true,
+  },
+  {
+    type: 'faceSwap',
+    label: 'Face Swap',
+    color: 'bg-pink-600',
+    icon: () => <Icon icon="mdi:face-recognition" width={20} height={20} />,
+    description: 'Görselde yüz değiştir',
+    comingSoon: true,
+  },
+  {
+    type: 'textToSpeech',
+    label: 'Text to Speech',
+    color: 'bg-cyan-500',
+    icon: () => <Icon icon="mdi:microphone" width={20} height={20} />,
+    description: 'Metinden ses oluştur',
+    comingSoon: true,
+  },
+  {
+    type: 'imageEditor',
+    label: 'Image Editor',
+    color: 'bg-yellow-600',
+    icon: () => <Icon icon="mdi:palette-outline" width={20} height={20} />,
+    description: 'Görseli düzenle & efekt ekle',
+    comingSoon: true,
+  },
+  {
+    type: 'objectRemove',
+    label: 'Object Remove',
+    color: 'bg-rose-500',
+    icon: () => <Icon icon="mdi:eraser" width={20} height={20} />,
+    description: 'Görselden obje sil',
+    comingSoon: true,
   },
 ];
 
@@ -178,10 +232,13 @@ function Sidebar() {
     event.dataTransfer.effectAllowed = 'move';
   };
 
+  const activeBlocks = blockTypes.filter(b => !b.comingSoon);
+  const comingSoonBlocks = blockTypes.filter(b => b.comingSoon);
+
   return (
-    <aside style={{ width: 200, background: '#ffffff', borderRight: '1px solid #d2d2d7', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <aside style={{ width: 200, background: '#ffffff', borderRight: '1px solid #d2d2d7', padding: 16, display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto' }}>
       <div style={{ fontSize: 11, fontWeight: 600, color: '#6e6e73', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 }}>Bloklar</div>
-      {blockTypes.map((block) => {
+      {activeBlocks.map((block) => {
         const IconComponent = block.icon;
         return (
           <div
@@ -200,6 +257,37 @@ function Sidebar() {
           </div>
         );
       })}
+
+      {comingSoonBlocks.length > 0 && (
+        <>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#6e6e73', textTransform: 'uppercase', letterSpacing: 0.8, marginTop: 12, marginBottom: 4 }}>Yakında</div>
+          {comingSoonBlocks.map((block) => {
+            const IconComponent = block.icon;
+            return (
+              <div
+                key={block.type}
+                style={{
+                  padding: '10px 12px',
+                  cursor: 'not-allowed',
+                  border: '1px solid #e5e5ea',
+                  background: '#fafafa',
+                  opacity: 0.6,
+                  position: 'relative'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2, justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <IconComponent />
+                    <div style={{ fontWeight: 500, fontSize: 13, color: '#86868b' }}>{block.label}</div>
+                  </div>
+                  <Icon icon="mdi:lock-outline" width={14} height={14} style={{ color: '#86868b' }} />
+                </div>
+                <div style={{ fontSize: 11, color: '#86868b' }}>{block.description}</div>
+              </div>
+            );
+          })}
+        </>
+      )}
     </aside>
   );
 }
@@ -413,6 +501,18 @@ function FlowCanvas() {
             };
             defaultLabel = 'Style';
             defaultDescription = 'Stil ve kısıtlamalar';
+          } else if (block.type === 'prompt-enhancer') {
+            mergedConfig = actualConfig;
+            defaultLabel = 'Prompt Enhancer';
+            defaultDescription = 'Prompt güzelleştirici';
+          } else if (block.type === 'video-generator') {
+            mergedConfig = actualConfig;
+            defaultLabel = 'Video Generator';
+            defaultDescription = 'AI video oluşturucu';
+          } else if (block.type === 'background-remove') {
+            mergedConfig = actualConfig;
+            defaultLabel = 'Background Remove';
+            defaultDescription = 'Arka plan kaldırıcı';
           }
 
           return {

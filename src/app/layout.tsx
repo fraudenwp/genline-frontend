@@ -29,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="tr" className="dark">
+    <html lang="tr" className="dark" suppressHydrationWarning>
       <head>
         {/* <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3650790263562653"
      crossOrigin="anonymous"></script>
@@ -39,7 +39,7 @@ export default function RootLayout({
       <link rel="apple-touch-icon" href="/genline-logo-1.png" />
       <link rel="preconnect" href={process.env.NEXT_PUBLIC_HOST_API} />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${jost.variable}`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${jost.variable}`} suppressHydrationWarning>
         <AuthProvider>
           <CustomThemeProvider>
                 {children}
