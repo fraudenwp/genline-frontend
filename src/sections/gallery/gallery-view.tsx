@@ -11,6 +11,7 @@ const PAGE_SIZE = 20;
 function GalleryCard({ item }: { item: AutomationBlockExecution }) {
   const url = item.output_data?.data?.url as string;
   const prompt = item.output_data?.data?.prompt as string | undefined;
+  const isVideo = item.output_data?.output_type === 'video_url';
 
   return (
     <Box
@@ -39,17 +40,31 @@ function GalleryCard({ item }: { item: AutomationBlockExecution }) {
           overflow: 'hidden',
         }}
       >
-        <img
-          src={url}
-          alt={prompt || 'Generated image'}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-          }}
-        />
+        {isVideo ? (
+          <video
+            src={url}
+            controls
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+            }}
+          />
+        ) : (
+          <img
+            src={url}
+            alt={prompt || 'Generated image'}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+            }}
+          />
+        )}
         <Box
           sx={{
             position: 'absolute',
@@ -64,7 +79,7 @@ function GalleryCard({ item }: { item: AutomationBlockExecution }) {
             justifyContent: 'center',
           }}
         >
-          <Icon icon="mdi:download" width={14} color="#ffffff" />
+          <Icon icon={isVideo ? 'mdi:video' : 'mdi:download'} width={14} color="#ffffff" />
         </Box>
       </Box>
       {prompt && (
@@ -126,7 +141,7 @@ export default function GalleryView() {
             Galeri
           </Typography>
           <Typography variant="body2" sx={{ color: '#6e6e73' }}>
-            Oluşturulan görseller
+            Oluşturulan görsel ve videolar
           </Typography>
         </Box>
         <IconButton onClick={() => load(page)} size="small" sx={{ color: '#6e6e73' }}>

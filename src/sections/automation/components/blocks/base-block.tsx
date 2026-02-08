@@ -55,7 +55,7 @@ export const BaseBlock = memo(({
       sx={{
         position: 'relative',
         width: 200,
-        height: 160,
+        height: 96,
         borderRadius: 0,
         border: selected ? '2px solid #0071e3' : '1px solid #d2d2d7',
         backgroundColor: '#ffffff',
@@ -105,16 +105,16 @@ export const BaseBlock = memo(({
       )}
 
       {/* Block Content */}
-      <Box sx={{ p: 2, height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ p: 1.5, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         {/* Header */}
-        <Box sx={{ mb: 2 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
             {icon && (
               <Box sx={{ color: '#1d1d1f', display: 'flex', alignItems: 'center' }}>
                 {icon}
               </Box>
             )}
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#1d1d1f', fontSize: '0.9rem' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#1d1d1f', fontSize: '0.85rem' }}>
               {data.label}
             </Typography>
           </Box>
@@ -122,11 +122,9 @@ export const BaseBlock = memo(({
 
         {/* Config Info */}
         {configSummary && (
-          <Box sx={{ mt: 'auto' }}>
-            <Typography variant="caption" sx={{ color: '#6e6e73', fontSize: '0.7rem', lineHeight: 1.4 }}>
-              {configSummary}
-            </Typography>
-          </Box>
+          <Typography variant="caption" sx={{ color: '#6e6e73', fontSize: '0.68rem', lineHeight: 1.3 }}>
+            {configSummary}
+          </Typography>
         )}
       </Box>
 

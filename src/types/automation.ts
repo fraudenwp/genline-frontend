@@ -13,6 +13,7 @@ export interface AutomationUpdate extends AutomationBase {}
 
 export interface Automation extends AutomationBase {
   id: string;
+  webhook_secret: string;
   created_at: string;
   user_id: string;
   updated_at?: string | null;

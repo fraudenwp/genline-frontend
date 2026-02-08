@@ -78,6 +78,18 @@ export default function SignInView() {
         }}
       >
         <Stack spacing={3}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+            <Box
+              component="img"
+              src="/genline-logo-1.png"
+              alt="Genline"
+              sx={{
+                width: 64,
+                height: 64,
+                objectFit: 'contain',
+              }}
+            />
+          </Box>
           <Stack spacing={1}>
             <Typography variant="h4">Giriş Yap</Typography>
             <Typography variant="body2" color="text.secondary">

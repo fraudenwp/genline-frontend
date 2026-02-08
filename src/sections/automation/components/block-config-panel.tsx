@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Box, TextField, Typography, IconButton, Drawer, Divider, Button, Select, MenuItem, FormControl, InputLabel } from '@mui/material';
+import { Box, TextField, Typography, IconButton, Drawer, Divider, Button, Select, MenuItem, FormControl, InputLabel, Switch, FormControlLabel } from '@mui/material';
 import { Icon } from '@iconify/react';
 import { Node } from '@xyflow/react';
-import { ImageGeneratorConfig, InputConfig, StyleConfig } from './blocks';
+import { ImageGeneratorConfig, InputConfig, StyleConfig, VideoGeneratorConfig } from './blocks';
 
 // ========== Block Config Panel Component ==========
 
@@ -210,6 +210,114 @@ export default function BlockConfigPanel({ selectedNode, onClose, onUpdate }: Bl
     );
   };
 
+  const renderVideoGeneratorConfig = () => {
+    const vidConfig = config as VideoGeneratorConfig;
+    const s = vidConfig.structuredInput || {};
+    const update = (key: string, value: any) =>
+      setConfig({ ...config, structuredInput: { ...s, [key]: value } });
+    const isKling = s.model !== 'veo3';
+
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <FormControl fullWidth variant="outlined" size="small">
+          <InputLabel>Model</InputLabel>
+          <Select value={s.model || 'kling'} onChange={(e) => update('model', e.target.value)} label="Model">
+            <MenuItem value="kling">Kling V2.6</MenuItem>
+            <MenuItem value="veo3">Google Veo 3.1</MenuItem>
+          </Select>
+        </FormControl>
+
+        <TextField
+          label="Prompt (isteğe bağlı, resim girişi için)"
+          placeholder="Videonun içeriğini açıklayın..."
+          value={s.promptOverride || ''}
+          onChange={(e) => update('promptOverride', e.target.value)}
+          multiline
+          rows={3}
+          fullWidth
+          variant="outlined"
+          size="small"
+          helperText="Metin blokları bağlandığında otomatik kullanılır"
+        />
+
+        {isKling ? (
+          <>
+            <FormControl fullWidth variant="outlined" size="small">
+              <InputLabel>Süre</InputLabel>
+              <Select value={s.duration || '5'} onChange={(e) => update('duration', e.target.value)} label="Süre">
+                <MenuItem value="5">5 saniye</MenuItem>
+                <MenuItem value="10">10 saniye</MenuItem>
+              </Select>
+            </FormControl>
+            <FormControl fullWidth variant="outlined" size="small">
+              <InputLabel>Oran</InputLabel>
+              <Select value={s.ratio || '16:9'} onChange={(e) => update('ratio', e.target.value)} label="Oran">
+                <MenuItem value="16:9">Yatay 16:9</MenuItem>
+                <MenuItem value="9:16">Dikey 9:16</MenuItem>
+                <MenuItem value="1:1">Kare 1:1</MenuItem>
+              </Select>
+            </FormControl>
+            <FormControl fullWidth variant="outlined" size="small">
+              <InputLabel>Ses</InputLabel>
+              <Select value={s.sound || 'off'} onChange={(e) => update('sound', e.target.value)} label="Ses">
+                <MenuItem value="off">Kapalı</MenuItem>
+                <MenuItem value="on">Açık</MenuItem>
+              </Select>
+            </FormControl>
+          </>
+        ) : (
+          <>
+            <FormControl fullWidth variant="outlined" size="small">
+              <InputLabel>En-Boy Oranı</InputLabel>
+              <Select value={s.aspectRatio || '16:9'} onChange={(e) => update('aspectRatio', e.target.value)} label="En-Boy Oranı">
+                <MenuItem value="16:9">Yatay 16:9</MenuItem>
+                <MenuItem value="9:16">Dikey 9:16</MenuItem>
+                <MenuItem value="match_input_image">Girdi Görseline Uydur</MenuItem>
+              </Select>
+            </FormControl>
+            <FormControl fullWidth variant="outlined" size="small">
+              <InputLabel>Çözünürlük</InputLabel>
+              <Select value={s.resolution || '720p'} onChange={(e) => update('resolution', e.target.value)} label="Çözünürlük">
+                <MenuItem value="720p">720p</MenuItem>
+                <MenuItem value="1080p">1080p</MenuItem>
+              </Select>
+            </FormControl>
+            <FormControl fullWidth variant="outlined" size="small">
+              <InputLabel>Süre</InputLabel>
+              <Select value={s.durationSeconds || 8} onChange={(e) => update('durationSeconds', Number(e.target.value))} label="Süre">
+                <MenuItem value={4}>4 saniye</MenuItem>
+                <MenuItem value={6}>6 saniye</MenuItem>
+                <MenuItem value={8}>8 saniye</MenuItem>
+              </Select>
+            </FormControl>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={!!s.generateAudio}
+                  onChange={(e) => update('generateAudio', e.target.checked)}
+                  size="small"
+                />
+              }
+              label={<Typography variant="caption">Ses Oluştur</Typography>}
+            />
+          </>
+        )}
+
+        <TextField
+          label="Negatif Prompt (isteğe bağlı)"
+          placeholder="İstemediğiniz unsurlar..."
+          value={s.negativePrompt || ''}
+          onChange={(e) => update('negativePrompt', e.target.value)}
+          multiline
+          rows={2}
+          fullWidth
+          variant="outlined"
+          size="small"
+        />
+      </Box>
+    );
+  };
+
   const renderConfigForm = () => {
     const nodeType = selectedNode.data.type as string;
 
@@ -229,6 +337,8 @@ export default function BlockConfigPanel({ selectedNode, onClose, onUpdate }: Bl
             </Typography>
           </Box>
         );
+      case 'video-generator':
+        return renderVideoGeneratorConfig();
       case 'background-remove':
         return (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>

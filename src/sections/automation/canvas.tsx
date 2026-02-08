@@ -28,8 +28,8 @@ import {
 import '@xyflow/react/dist/style.css';
 import { toast } from 'sonner';
 import { Icon } from '@iconify/react';
-import { Box, Button, CircularProgress, Alert, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, TextField } from '@mui/material';
-import { BackgroundRemoveBlock, createBackgroundRemoveNode, ImageGeneratorBlock, createImageGeneratorNode, defaultImageGeneratorConfig, InputBlock, createInputNode, defaultInputConfig, PromptEnhancerBlock, createPromptEnhancerNode, StyleBlock, createStyleNode, defaultStyleConfig } from './components/blocks';
+import { Box, Button, CircularProgress, Alert, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Typography } from '@mui/material';
+import { BackgroundRemoveBlock, createBackgroundRemoveNode, ImageGeneratorBlock, createImageGeneratorNode, defaultImageGeneratorConfig, InputBlock, createInputNode, defaultInputConfig, PromptEnhancerBlock, createPromptEnhancerNode, StyleBlock, createStyleNode, defaultStyleConfig, VideoGeneratorBlock, createVideoGeneratorNode } from './components/blocks';
 import BlockConfigPanel from './components/block-config-panel';
 import {
   fetchAutomation,
@@ -121,41 +121,52 @@ const PromptEnhancerIcon = ({ className }: { className?: string }) => (
   <Icon icon="mdi:magic-staff" className={className} width={20} height={20} />
 );
 
+const VideoIcon = ({ className }: { className?: string }) => (
+  <Icon icon="mdi:video-outline" className={className} width={20} height={20} />
+);
+
 const blockTypes = [
   {
     type: 'input',
     label: 'Input',
     color: 'bg-gray-500',
     icon: InputIcon,
-    description: 'Veri girişi'
-  },
-  {
-    type: 'style',
-    label: 'Style',
-    color: 'bg-blue-500',
-    icon: StyleIcon,
-    description: 'Stil ve kısıtlamalar'
-  },
-  {
-    type: 'imageGenerator',
-    label: 'Image Generator',
-    color: 'bg-purple-500',
-    icon: ImageIcon,
-    description: 'AI görsel oluşturucu'
-  },
-  {
-    type: 'backgroundRemove',
-    label: 'Background Remove',
-    color: 'bg-orange-500',
-    icon: BgRemoveIcon,
-    description: 'Arka plan kaldırıcı'
+    description: 'Prompt & metin girişi'
   },
   {
     type: 'promptEnhancer',
     label: 'Prompt Enhancer',
     color: 'bg-pink-500',
     icon: PromptEnhancerIcon,
-    description: 'Prompt güzelleştirici'
+    description: 'GPT-5 ile prompt zenginleştir'
+  },
+  {
+    type: 'style',
+    label: 'Style',
+    color: 'bg-blue-500',
+    icon: StyleIcon,
+    description: 'Stil, boyut & atmosfer'
+  },
+  {
+    type: 'imageGenerator',
+    label: 'Image Generator',
+    color: 'bg-purple-500',
+    icon: ImageIcon,
+    description: 'Metinden AI görsel üret'
+  },
+  {
+    type: 'backgroundRemove',
+    label: 'Background Remove',
+    color: 'bg-orange-500',
+    icon: BgRemoveIcon,
+    description: 'Görselin arka planını kaldır'
+  },
+  {
+    type: 'videoGenerator',
+    label: 'Video Generator',
+    color: 'bg-red-500',
+    icon: VideoIcon,
+    description: 'Kling / Veo ile video üret'
   },
 ];
 
@@ -193,6 +204,117 @@ function Sidebar() {
   );
 }
 
+// Force-directed layout to prevent node overlaps
+function applyForceLayout(nodes: Node[], edges: Edge[]): Node[] {
+  const nodeWidth = 280;
+  const nodeHeight = 96;
+  const padding = 50;
+
+  // Create a copy of nodes to modify
+  const layoutedNodes = nodes.map(node => ({ ...node, position: { ...node.position } }));
+
+  // If all nodes are at (0,0), use hierarchical layout
+  const allAtOrigin = layoutedNodes.every(n => n.position.x === 0 && n.position.y === 0);
+  if (allAtOrigin && layoutedNodes.length > 0) {
+    // Build graph structure
+    const nodeMap = new Map(layoutedNodes.map(n => [n.id, n]));
+    const children = new Map<string, Set<string>>();
+    const parents = new Map<string, Set<string>>();
+
+    edges.forEach(edge => {
+      if (!children.has(edge.source)) children.set(edge.source, new Set());
+      if (!parents.has(edge.target)) parents.set(edge.target, new Set());
+      children.get(edge.source)!.add(edge.target);
+      parents.get(edge.target)!.add(edge.source);
+    });
+
+    // Find root nodes (no parents)
+    const roots = layoutedNodes.filter(n => !parents.has(n.id) || parents.get(n.id)!.size === 0);
+
+    // Hierarchical layout
+    const positioned = new Set<string>();
+    const layers: string[][] = [];
+
+    const queue = [...roots.map(n => n.id)];
+    while (queue.length > 0) {
+      const layerSize = queue.length;
+      const layer: string[] = [];
+
+      for (let i = 0; i < layerSize; i++) {
+        const nodeId = queue.shift()!;
+        if (positioned.has(nodeId)) continue;
+
+        positioned.add(nodeId);
+        layer.push(nodeId);
+
+        // Add children to queue
+        const nodeChildren = children.get(nodeId);
+        if (nodeChildren) {
+          nodeChildren.forEach(childId => {
+            if (!positioned.has(childId)) {
+              queue.push(childId);
+            }
+          });
+        }
+      }
+
+      if (layer.length > 0) {
+        layers.push(layer);
+      }
+    }
+
+    // Position nodes in layers
+    layers.forEach((layer, layerIndex) => {
+      const layerWidth = layer.length * (nodeWidth + padding);
+      const startX = -layerWidth / 2 + nodeWidth / 2;
+
+      layer.forEach((nodeId, indexInLayer) => {
+        const node = nodeMap.get(nodeId);
+        if (node) {
+          node.position = {
+            x: startX + indexInLayer * (nodeWidth + padding),
+            y: layerIndex * (nodeHeight + padding * 2),
+          };
+        }
+      });
+    });
+
+    return layoutedNodes;
+  }
+
+  // Simple collision detection and resolution for nodes with existing positions
+  const iterations = 50;
+  const repulsionStrength = 5000;
+  const minDistance = Math.sqrt(nodeWidth * nodeWidth + nodeHeight * nodeHeight) + padding;
+
+  for (let iter = 0; iter < iterations; iter++) {
+    // Apply repulsion between all node pairs
+    for (let i = 0; i < layoutedNodes.length; i++) {
+      for (let j = i + 1; j < layoutedNodes.length; j++) {
+        const nodeA = layoutedNodes[i];
+        const nodeB = layoutedNodes[j];
+
+        const dx = nodeB.position.x - nodeA.position.x;
+        const dy = nodeB.position.y - nodeA.position.y;
+        const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+
+        if (distance < minDistance) {
+          const force = (minDistance - distance) / distance;
+          const fx = (dx / distance) * force * repulsionStrength * 0.001;
+          const fy = (dy / distance) * force * repulsionStrength * 0.001;
+
+          nodeA.position.x -= fx;
+          nodeA.position.y -= fy;
+          nodeB.position.x += fx;
+          nodeB.position.y += fy;
+        }
+      }
+    }
+  }
+
+  return layoutedNodes;
+}
+
 function FlowCanvas() {
   const params = useParams();
   const router = useRouter();
@@ -208,6 +330,7 @@ function FlowCanvas() {
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
   const [executeDialogOpen, setExecuteDialogOpen] = useState(false);
   const [runtimePrompt, setRuntimePrompt] = useState('');
+  const [webhookDialogOpen, setWebhookDialogOpen] = useState(false);
 
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition } = useReactFlow();
@@ -223,6 +346,7 @@ function FlowCanvas() {
       inputBlock: InputBlock,
       promptEnhancer: PromptEnhancerBlock,
       style: StyleBlock,
+      videoGenerator: VideoGeneratorBlock,
       imageGenerator: ImageGeneratorBlock,
     }),
     []
@@ -251,7 +375,7 @@ function FlowCanvas() {
         // Convert blocks to nodes
         const loadedNodes: Node[] = blocks.map(block => {
           // Map backend type to frontend node type
-          const nodeType = block.type === 'image-generator' ? 'imageGenerator' : block.type === 'input' ? 'inputBlock' : block.type === 'background-remove' ? 'backgroundRemove' : block.type === 'prompt-enhancer' ? 'promptEnhancer' : block.type;
+          const nodeType = block.type === 'image-generator' ? 'imageGenerator' : block.type === 'input' ? 'inputBlock' : block.type === 'background-remove' ? 'backgroundRemove' : block.type === 'prompt-enhancer' ? 'promptEnhancer' : block.type === 'video-generator' ? 'videoGenerator' : block.type;
 
           // Extract position and label from config
           const blockConfig = block.config as any;
@@ -303,7 +427,6 @@ function FlowCanvas() {
             } as Record<string, unknown>,
           };
         });
-        setNodes(loadedNodes);
 
         // Load connections
         const connections = await fetchAutomationBlockConnections(automationId);
@@ -315,6 +438,10 @@ function FlowCanvas() {
           source: conn.from_block_id,
           target: conn.to_block_id,
         }));
+
+        // Apply force layout to prevent overlaps
+        const layoutedNodes = applyForceLayout(loadedNodes, loadedEdges);
+        setNodes(layoutedNodes);
         setEdges(loadedEdges);
 
       } catch (err) {
@@ -463,21 +590,31 @@ function FlowCanvas() {
         return;
       }
 
-      // Validation: Image Generator can only receive input from Style block
-      if (targetNode.data.type === 'image-generator' && sourceNode.data.type !== 'style') {
-        setError(
-          'Image Generator bloğu sadece Style bloğundan girdi alabilir. Doğru sıralama: Input → Style → Image Generator'
-        );
-        return;
-      }
+      // Validation: Check valid source types for each target block type
+      const VALID_CONNECTIONS: Record<string, string[]> = {
+        'prompt-enhancer': ['input', 'style'],
+        'style': ['input', 'prompt-enhancer'],
+        'image-generator': ['style', 'prompt-enhancer', 'input'],
+        'background-remove': ['image-generator', 'background-remove'],
+        'video-generator': ['input', 'prompt-enhancer', 'style', 'image-generator', 'background-remove'],
+      };
 
-      // Validation: Style block should receive input from Input or Prompt Enhancer block
-      if (
-        targetNode.data.type === 'style' &&
-        sourceNode.data.type !== 'input' &&
-        sourceNode.data.type !== 'prompt-enhancer'
-      ) {
-        setError('Style bloğu sadece Input veya Prompt Enhancer bloğundan girdi alabilir.');
+      const TYPE_LABELS: Record<string, string> = {
+        'input': 'Input',
+        'prompt-enhancer': 'Prompt Enhancer',
+        'style': 'Style',
+        'image-generator': 'Image Generator',
+        'background-remove': 'Background Remove',
+        'video-generator': 'Video Generator',
+      };
+
+      const targetType = targetNode.data.type as string;
+      const sourceType = sourceNode.data.type as string;
+      const validSources = VALID_CONNECTIONS[targetType];
+
+      if (validSources && !validSources.includes(sourceType)) {
+        const allowed = validSources.map((t) => TYPE_LABELS[t] || t).join(', ');
+        setError(`"${TYPE_LABELS[targetType] || targetType}" sadece şu bloklardan girdi alabilir: ${allowed}`);
         return;
       }
 
@@ -493,7 +630,7 @@ function FlowCanvas() {
 
   const handleNodesChange = useCallback(
     (changes: NodeChange[]) => {
-      // Handle node deletion
+      // Handle node changes
       changes.forEach(async (change) => {
         if (change.type === 'remove') {
           const block = blockMapRef.current.get(change.id);
@@ -503,6 +640,24 @@ function FlowCanvas() {
               blockMapRef.current.delete(change.id);
             } catch (err) {
               console.error('Error deleting block:', err);
+            }
+          }
+        } else if (change.type === 'position' && change.position && change.dragging === false) {
+          // Save position when dragging ends
+          const block = blockMapRef.current.get(change.id);
+          if (block) {
+            try {
+              const updatedConfig = {
+                ...block.config,
+                position: change.position,
+              };
+              await updateAutomationBlock(change.id, {
+                type: block.type,
+                config: updatedConfig,
+              });
+              blockMapRef.current.set(change.id, { ...block, config: updatedConfig });
+            } catch (err) {
+              console.error('Error saving block position:', err);
             }
           }
         }
@@ -534,7 +689,7 @@ function FlowCanvas() {
   );
 
   const onDrop = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
+    async (event: DragEvent<HTMLDivElement>) => {
       event.preventDefault();
 
       const type = event.dataTransfer.getData('application/reactflow');
@@ -587,6 +742,9 @@ function FlowCanvas() {
         case 'promptEnhancer':
           newNode = createPromptEnhancerNode(nodeId, position) as Node;
           break;
+        case 'videoGenerator':
+          newNode = createVideoGeneratorNode(nodeId, position) as Node;
+          break;
         case 'imageGenerator':
           newNode = createImageGeneratorNode(nodeId, position) as Node;
           break;
@@ -600,8 +758,34 @@ function FlowCanvas() {
       }
 
       setNodes((nds) => [...nds, newNode]);
+
+      // Save block to backend immediately
+      if (automation) {
+        try {
+          const blockData = {
+            type: newNode.data.type as string,
+            config: {
+              ...(typeof newNode.data.config === 'object' ? newNode.data.config : {}),
+              position: newNode.position,
+              label: newNode.data.label,
+            },
+            automation_id: automation.id,
+          };
+
+          const createdBlock = await createAutomationBlock(blockData);
+          blockMapRef.current.set(createdBlock.id, createdBlock);
+
+          // Update node ID to use backend UUID
+          setNodes((nds) =>
+            nds.map((n) => (n.id === nodeId ? { ...n, id: createdBlock.id } : n))
+          );
+        } catch (err) {
+          console.error('Error creating block:', err);
+          setError('Block oluşturulurken bir hata oluştu');
+        }
+      }
     },
-    [screenToFlowPosition, setNodes, nodes.length, setError]
+    [screenToFlowPosition, setNodes, nodes.length, setError, automation]
   );
 
   const onDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
@@ -672,6 +856,20 @@ function FlowCanvas() {
         </IconButton>
 
         <Box sx={{ flex: 1 }} />
+
+        <Button
+          variant="outlined"
+          onClick={() => setWebhookDialogOpen(true)}
+          startIcon={<Icon icon="mdi:webhook" width={20} height={20} />}
+          sx={{
+            borderColor: '#d2d2d7',
+            color: '#1d1d1f',
+            background: '#ffffff',
+            '&:hover': { borderColor: '#1d1d1f', background: '#f5f5f7' },
+          }}
+        >
+          Webhook
+        </Button>
 
         <Button
           variant="outlined"
@@ -800,6 +998,94 @@ function FlowCanvas() {
             sx={{ background: '#34c759', '&:hover': { background: '#28a745' } }}
           >
             Çalıştır
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Webhook Dialog */}
+      <Dialog
+        open={webhookDialogOpen}
+        onClose={() => setWebhookDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{ sx: { background: '#ffffff', border: '1px solid #d2d2d7' } }}
+      >
+        <DialogTitle sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Icon icon="mdi:webhook" width={22} height={22} />
+          Webhook
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" sx={{ color: '#6e6e73', mb: 2 }}>
+            Bu URL&apos;ye POST isteği göndererek otomasyonu dışarıdan tetikleyebilirsin. Secret token&apos;ı gizli tut.
+          </Typography>
+
+          <Typography variant="caption" sx={{ fontWeight: 600, color: '#1d1d1f', display: 'block', mb: 0.5 }}>
+            Webhook URL
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+            <TextField
+              value={`${process.env.NEXT_PUBLIC_SERVER_URL || ''}/automation/${automation?.id}/webhook`}
+              fullWidth
+              size="small"
+              variant="outlined"
+              slotProps={{ input: { readOnly: true, style: { fontFamily: 'monospace', fontSize: 12 } } }}
+            />
+            <IconButton
+              size="small"
+              onClick={() => {
+                navigator.clipboard.writeText(`${process.env.NEXT_PUBLIC_SERVER_URL || ''}/automation/${automation?.id}/webhook`);
+                toast.success('URL kopyalandı');
+              }}
+              sx={{ border: '1px solid #d2d2d7', borderRadius: 1 }}
+            >
+              <Icon icon="mdi:content-copy" width={18} height={18} />
+            </IconButton>
+          </Box>
+
+          <Typography variant="caption" sx={{ fontWeight: 600, color: '#1d1d1f', display: 'block', mb: 0.5 }}>
+            Secret Token
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+            <TextField
+              value={automation?.webhook_secret || ''}
+              fullWidth
+              size="small"
+              variant="outlined"
+              slotProps={{ input: { readOnly: true, style: { fontFamily: 'monospace', fontSize: 12 } } }}
+            />
+            <IconButton
+              size="small"
+              onClick={() => {
+                navigator.clipboard.writeText(automation?.webhook_secret || '');
+                toast.success('Secret kopyalandı');
+              }}
+              sx={{ border: '1px solid #d2d2d7', borderRadius: 1 }}
+            >
+              <Icon icon="mdi:content-copy" width={18} height={18} />
+            </IconButton>
+          </Box>
+
+          <Typography variant="caption" sx={{ fontWeight: 600, color: '#1d1d1f', display: 'block', mb: 0.5 }}>
+            İstek Formatı
+          </Typography>
+          <Box sx={{ background: '#1d1d1f', borderRadius: 1, p: 1.5, mb: 2 }}>
+            <Typography variant="caption" sx={{ fontFamily: 'monospace', color: '#f5f5f7', whiteSpace: 'pre' }}>
+              {`POST /automation/{id}/webhook\nAuthorization: Bearer <secret_token>\nContent-Type: application/json\n\n{\n  "prompt": "Güneşli bir günde deniz kenarında yürüyen kedi"\n}`}
+            </Typography>
+          </Box>
+
+          <Typography variant="caption" sx={{ fontWeight: 600, color: '#1d1d1f', display: 'block', mb: 0.5 }}>
+            cURL Örneği
+          </Typography>
+          <Box sx={{ background: '#1d1d1f', borderRadius: 1, p: 1.5 }}>
+            <Typography variant="caption" sx={{ fontFamily: 'monospace', color: '#f5f5f7', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+              {`curl -X POST "${process.env.NEXT_PUBLIC_SERVER_URL || ''}/automation/${automation?.id}/webhook" \\\n  -H "Authorization: Bearer ${automation?.webhook_secret || '<secret_token>'}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"prompt": "your prompt here"}'`}
+            </Typography>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 3 }}>
+          <Button onClick={() => setWebhookDialogOpen(false)} sx={{ color: '#1d1d1f' }}>
+            Kapat
           </Button>
         </DialogActions>
       </Dialog>

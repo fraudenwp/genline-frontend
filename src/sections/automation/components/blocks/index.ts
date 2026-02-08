@@ -18,6 +18,10 @@ export type { ImageGeneratorBlockData, ImageGeneratorConfig } from './image-gene
 export { InputBlock, createInputNode, defaultInputConfig } from './input-block';
 export type { InputBlockData, InputConfig } from './input-block';
 
+// Video Generator Block
+export { VideoGeneratorBlock, createVideoGeneratorNode, defaultVideoGeneratorConfig } from './video-generator-block';
+export type { VideoGeneratorBlockData, VideoGeneratorConfig } from './video-generator-block';
+
 // Style Block
 export { StyleBlock, createStyleNode, defaultStyleConfig } from './style-block';
 export type { StyleBlockData, StyleConfig } from './style-block';
@@ -29,6 +33,7 @@ export const BLOCK_TYPES = {
   INPUT: 'input',
   PROMPT_ENHANCER: 'prompt-enhancer',
   STYLE: 'style',
+  VIDEO_GENERATOR: 'video-generator',
 } as const;
 
 export type BlockType = typeof BLOCK_TYPES[keyof typeof BLOCK_TYPES];

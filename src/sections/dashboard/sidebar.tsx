@@ -45,18 +45,17 @@ export default function DashboardSidebar() {
       {/* Brand */}
       <Box sx={{ p: 3, display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <Box
+          component="img"
+          src="/genline-logo-1.png"
+          alt="Genline"
           sx={{
-            width: 28,
-            height: 28,
-            background: '#1d1d1f',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            width: 64,
+            height: 64,
+            objectFit: 'contain',
+            scale:2.3,
           }}
-        >
-          <Icon icon="mdi:lightning-bolt" width={16} color="white" />
-        </Box>
-        <Typography variant="h6" sx={{ color: '#1d1d1f', fontWeight: 600, fontSize: 16 }}>
+        />
+        <Typography variant="h4" sx={{ color: '#1d1d1f', fontWeight: 600, fontSize: 18 }}>
           Genline
         </Typography>
       </Box>

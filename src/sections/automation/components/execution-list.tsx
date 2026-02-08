@@ -15,8 +15,13 @@ const STATUS_CONFIG = {
   failed: { color: '#ff3b30', label: 'Başarısız' },
 };
 
+function toUtc(dateStr: string): Date {
+  // Backend returns timestamps without 'Z'; append it so JS parses as UTC
+  return new Date(dateStr.endsWith('Z') ? dateStr : `${dateStr}Z`);
+}
+
 function relativeTime(dateStr: string): string {
-  const diffSec = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+  const diffSec = Math.floor((Date.now() - toUtc(dateStr).getTime()) / 1000);
   if (diffSec < 60) return `${diffSec}s önce`;
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin}dk önce`;
@@ -28,6 +33,7 @@ function relativeTime(dateStr: string): string {
 function blockLabel(be: AutomationBlockExecution): string {
   // For successful blocks, infer from output_data
   const outType = be.output_data?.output_type;
+  if (outType === 'video_url') return 'Video Generator';
   if (outType === 'image_url') {
     // Both Image Generator and Background Remove output image_url;
     // distinguish by checking what they received as input
@@ -70,7 +76,7 @@ function ExecutionDetail({ execution }: { execution: AutomationExecution }) {
   const dur =
     execution.completed_at
       ? Math.round(
-          (new Date(execution.completed_at).getTime() - new Date(execution.started_at).getTime()) /
+          (toUtc(execution.completed_at).getTime() - toUtc(execution.started_at).getTime()) /
             1000
         )
       : null;
@@ -88,7 +94,7 @@ function ExecutionDetail({ execution }: { execution: AutomationExecution }) {
               {s.label}
             </Typography>
             <Typography variant="caption" sx={{ color: '#6e6e73' }}>
-              {new Date(execution.started_at).toLocaleString('tr-TR')}
+              {toUtc(execution.started_at).toLocaleString('tr-TR', { timeZone: 'UTC' })}
               {dur !== null ? ` · ${dur}s` : ''}
             </Typography>
           </Box>
@@ -114,7 +120,8 @@ function ExecutionDetail({ execution }: { execution: AutomationExecution }) {
           blocks.map((be, idx) => {
             const bs = STATUS_CONFIG[be.status] || STATUS_CONFIG.failed;
             const isLast = idx === blocks.length - 1;
-            const imageUrl = be.output_data?.data?.url;
+            const imageUrl = be.output_data?.output_type === 'image_url' ? be.output_data?.data?.url : undefined;
+            const videoUrl = be.output_data?.output_type === 'video_url' ? be.output_data?.data?.url : undefined;
 
             return (
               <Box key={be.id} sx={{ display: 'flex', gap: 2 }}>
@@ -168,18 +175,23 @@ function ExecutionDetail({ execution }: { execution: AutomationExecution }) {
                       <img
                         src={imageUrl}
                         alt="Generated"
-                        style={{
-                          width: '100%',
-                          maxWidth: 480,
-                          borderRadius: 8,
-                          display: 'block',
-                        }}
+                        style={{ width: '100%', maxWidth: 480, borderRadius: 8, display: 'block' }}
                       />
                       {be.output_data?.data?.prompt && (
-                        <Typography
-                          variant="caption"
-                          sx={{ color: '#6e6e73', mt: 0.5, display: 'block' }}
-                        >
+                        <Typography variant="caption" sx={{ color: '#6e6e73', mt: 0.5, display: 'block' }}>
+                          {be.output_data.data.prompt}
+                        </Typography>
+                      )}
+                    </Box>
+                  ) : videoUrl ? (
+                    <Box sx={{ mt: 1.5 }}>
+                      <video
+                        src={videoUrl}
+                        controls
+                        style={{ width: '100%', maxWidth: 480, borderRadius: 8, display: 'block' }}
+                      />
+                      {be.output_data?.data?.prompt && (
+                        <Typography variant="caption" sx={{ color: '#6e6e73', mt: 0.5, display: 'block' }}>
                           {be.output_data.data.prompt}
                         </Typography>
                       )}
@@ -246,14 +258,6 @@ export default function ExecutionList({ automationId, automationName }: Executio
     setPage(newPage);
     load(newPage, true);
   };
-
-  // Auto-refresh every 3s if any execution is running
-  useEffect(() => {
-    const hasRunning = executions.some((e) => e.status === 'running');
-    if (!hasRunning) return;
-    const interval = setInterval(() => load(page, false), 3000);
-    return () => clearInterval(interval);
-  }, [executions, page, load]);
 
   return (
     <Box
@@ -333,8 +337,8 @@ export default function ExecutionList({ automationId, automationName }: Executio
                   const isSelected = e.id === selectedId;
                   const dur = e.completed_at
                     ? Math.round(
-                        (new Date(e.completed_at).getTime() -
-                          new Date(e.started_at).getTime()) /
+                        (toUtc(e.completed_at).getTime() -
+                          toUtc(e.started_at).getTime()) /
                           1000
                       )
                     : null;

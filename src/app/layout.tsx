@@ -34,7 +34,9 @@ export default function RootLayout({
         {/* <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3650790263562653"
      crossOrigin="anonymous"></script>
         <meta name="google-adsense-account" content="ca-pub-3650790263562653"></meta> */}
-      <meta name="apple-mobile-web-app-title" content="Arşivhub" />
+      <meta name="apple-mobile-web-app-title" content="Genline" />
+      <link rel="icon" type="image/png" href="/genline-logo-1.png" />
+      <link rel="apple-touch-icon" href="/genline-logo-1.png" />
       <link rel="preconnect" href={process.env.NEXT_PUBLIC_HOST_API} />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} ${jost.variable}`}>
