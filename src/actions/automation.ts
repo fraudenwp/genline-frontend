@@ -128,10 +128,12 @@ export async function fetchAutomationBlockConnections(
 
 export async function executeAutomation(
   automationId: string,
-  startingBlockId?: string
+  startingBlockId?: string,
+  runtimeInput?: { prompt: string }
 ): Promise<{ message: string; automation_id: string; status: string }> {
   const res = await axios.post(`${AUTOMATION_ENDPOINT}${automationId}/execute`, {
     starting_block_id: startingBlockId,
+    runtime_input: runtimeInput,
   });
   return res.data;
 }
@@ -151,5 +153,13 @@ export async function fetchBlockExecutions(
   executionId: string
 ): Promise<AutomationBlockExecution[]> {
   const res = await axios.get(endpoints.automation.blockExecutions(executionId));
+  return res.data;
+}
+
+export async function fetchGallery(
+  skip: number = 0,
+  limit: number = 20
+): Promise<AutomationBlockExecution[]> {
+  const res = await axios.get(endpoints.automation.gallery, { params: { skip, limit } });
   return res.data;
 }

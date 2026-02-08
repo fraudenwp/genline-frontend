@@ -23,15 +23,21 @@ export interface InputBlockData extends BaseBlockData {
 // ========== Input Block Component ==========
 
 export const InputBlock = memo(({ id, data, selected }: NodeProps) => {
+  const config = (data as InputBlockData).config;
+  const prompt = config?.structuredInput?.prompt;
+  const summary = prompt
+    ? `"${prompt.length > 28 ? `${prompt.slice(0, 28)}…` : prompt}"`
+    : 'Çalışma zamanında girilecek';
+
   return (
     <BaseBlock
       id={id}
       data={data as InputBlockData}
       selected={selected}
       icon={<InputIcon />}
-      color="#ffffff" // White color
-      inputs={0}  // No input handles
+      inputs={0}
       outputs={1}
+      configSummary={summary}
     />
   );
 });
@@ -50,7 +56,7 @@ export const defaultInputConfig: InputConfig = {
 
 export const createInputNode = (id: string, position: { x: number; y: number }) => ({
   id,
-  type: 'input',
+  type: 'inputBlock',
   position,
   data: {
     label: 'Input',

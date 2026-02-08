@@ -11,11 +11,13 @@ const StyleIcon = () => <Icon icon="mdi:palette" width={20} height={20} />;
 
 export interface StyleConfig {
   structuredInput: {
-    width?: number;
-    height?: number;
-    aspectRatio?: '1:1' | '16:9' | '9:16' | '4:3' | '3:4' | '2:3' | '3:2';
-    style?: 'photorealistic' | 'anime' | 'oil-painting' | 'digital-art' | 'watercolor' | 'sketch' | '3d-render' | 'pixel-art';
-    quality?: 'draft' | 'standard' | 'high' | 'ultra';
+    aspectRatio?: '1:1' | '16:9' | '9:16' | '4:3' | '3:4' | '3:2' | '2:3';
+    style?: string;
+    lighting?: string;
+    camera?: string;
+    mood?: string;
+    colorPalette?: string;
+    negativePrompt?: string;
   };
 }
 
@@ -27,15 +29,21 @@ export interface StyleBlockData extends BaseBlockData {
 // ========== Style Block Component ==========
 
 export const StyleBlock = memo(({ id, data, selected }: NodeProps) => {
+  const config = (data as StyleBlockData).config;
+  const s = config?.structuredInput;
+  const summary = s
+    ? `${s.style || 'photorealistic'} · ${s.aspectRatio || '1:1'}`
+    : undefined;
+
   return (
     <BaseBlock
       id={id}
       data={data as StyleBlockData}
       selected={selected}
       icon={<StyleIcon />}
-      color="#ffffff"
       inputs={1}
       outputs={1}
+      configSummary={summary}
     />
   );
 });
@@ -46,11 +54,13 @@ StyleBlock.displayName = 'StyleBlock';
 
 export const defaultStyleConfig: StyleConfig = {
   structuredInput: {
-    width: 1024,
-    height: 1024,
     aspectRatio: '1:1',
     style: 'photorealistic',
-    quality: 'high',
+    lighting: 'natural',
+    camera: 'medium_shot',
+    mood: 'vibrant',
+    colorPalette: 'vivid',
+    negativePrompt: '',
   },
 };
 

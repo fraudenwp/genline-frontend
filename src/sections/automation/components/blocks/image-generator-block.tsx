@@ -12,10 +12,6 @@ const ImageIcon = () => <Icon icon="mdi:image" width={20} height={20} />;
 export interface ImageGeneratorConfig {
   structuredInput: {
     model?: 'qwen' | 'nano-banana-pro';
-    steps?: number;
-    scale?: number;
-    samples?: number;
-    seed?: number;
   };
 }
 
@@ -27,15 +23,20 @@ export interface ImageGeneratorBlockData extends BaseBlockData {
 // ========== Image Generator Block Component ==========
 
 export const ImageGeneratorBlock = memo(({ id, data, selected }: NodeProps) => {
+  const config = (data as ImageGeneratorBlockData).config;
+  const s = config?.structuredInput;
+  const modelLabel = s?.model === 'nano-banana-pro' ? 'Google Nano' : 'Qwen Image';
+  const summary = s ? modelLabel : undefined;
+
   return (
     <BaseBlock
       id={id}
       data={data as ImageGeneratorBlockData}
       selected={selected}
       icon={<ImageIcon />}
-      color="#ffffff" // White color
       inputs={1}
       outputs={1}
+      configSummary={summary}
     />
   );
 });
@@ -47,10 +48,6 @@ ImageGeneratorBlock.displayName = 'ImageGeneratorBlock';
 export const defaultImageGeneratorConfig: ImageGeneratorConfig = {
   structuredInput: {
     model: 'qwen',
-    steps: 25,
-    scale: 3.5,
-    samples: 1,
-    seed: 0,
   },
 };
 

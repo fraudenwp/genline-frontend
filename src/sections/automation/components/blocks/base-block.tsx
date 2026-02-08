@@ -26,6 +26,7 @@ export interface BaseBlockProps {
   inputs?: number;
   outputs?: number;
   id?: string;
+  configSummary?: string;
 }
 
 // ========== Base Block Component ==========
@@ -33,11 +34,11 @@ export interface BaseBlockProps {
 export const BaseBlock = memo(({
   data,
   icon,
-  color = '#ffffff',
   inputs = 1,
   outputs = 1,
   selected,
-  id
+  id,
+  configSummary,
 }: BaseBlockProps) => {
   const { setNodes } = useReactFlow();
 
@@ -55,15 +56,13 @@ export const BaseBlock = memo(({
         position: 'relative',
         width: 200,
         height: 160,
-        borderRadius: 0, // Keskin köşeler
-        border: selected
-          ? '2px solid #ffffff'
-          : '1px solid rgba(255,255,255,0.2)',
-        backgroundColor: '#1a1a1a',
-        transition: 'all 0.2s ease',
+        borderRadius: 0,
+        border: selected ? '2px solid #0071e3' : '1px solid #d2d2d7',
+        backgroundColor: '#ffffff',
+        transition: 'border-color 0.15s ease',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
         '&:hover': {
-          borderColor: 'rgba(255,255,255,0.4)',
-          backgroundColor: '#202020',
+          borderColor: selected ? '#0071e3' : '#1d1d1f',
           '& .delete-button': {
             opacity: 1,
           },
@@ -82,10 +81,8 @@ export const BaseBlock = memo(({
           padding: '4px',
           opacity: 0,
           transition: 'opacity 0.2s ease',
-          background: 'rgba(239, 68, 68, 0.9)',
-          '&:hover': {
-            background: 'rgba(220, 38, 38, 1)',
-          },
+          background: '#ff3b30',
+          '&:hover': { background: '#d32f2f' },
         }}
         size="small"
       >
@@ -98,65 +95,39 @@ export const BaseBlock = memo(({
           type="target"
           position={Position.Top}
           style={{
-            background: '#ffffff',
+            background: '#1d1d1f',
             width: 10,
             height: 10,
-            border: '2px solid #1a1a1a',
-            borderRadius: 0, // Kare handle
+            border: '2px solid #ffffff',
+            borderRadius: 0,
           }}
         />
       )}
 
       {/* Block Content */}
-      <Box
-        sx={{
-          p: 2,
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
+      <Box sx={{ p: 2, height: '100%', display: 'flex', flexDirection: 'column' }}>
         {/* Header */}
         <Box sx={{ mb: 2 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
             {icon && (
-              <Box
-                sx={{
-                  color: '#ffffff',
-                  display: 'flex',
-                  alignItems: 'center',
-                }}
-              >
+              <Box sx={{ color: '#1d1d1f', display: 'flex', alignItems: 'center' }}>
                 {icon}
               </Box>
             )}
-            <Typography
-              variant="subtitle1"
-              sx={{
-                fontWeight: 600,
-                color: '#ffffff',
-                fontSize: '0.9rem',
-              }}
-            >
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#1d1d1f', fontSize: '0.9rem' }}>
               {data.label}
             </Typography>
           </Box>
         </Box>
 
         {/* Config Info */}
-        <Box sx={{ mt: 'auto' }}>
-          {data.config && Object.keys(data.config).length > 0 && (
-            <Typography
-              variant="caption"
-              sx={{
-                color: 'rgba(255,255,255,0.5)',
-                fontSize: '0.7rem',
-              }}
-            >
-              {Object.keys(data.config).length} ayar
+        {configSummary && (
+          <Box sx={{ mt: 'auto' }}>
+            <Typography variant="caption" sx={{ color: '#6e6e73', fontSize: '0.7rem', lineHeight: 1.4 }}>
+              {configSummary}
             </Typography>
-          )}
-        </Box>
+          </Box>
+        )}
       </Box>
 
       {/* Output Handles */}
@@ -165,11 +136,11 @@ export const BaseBlock = memo(({
           type="source"
           position={Position.Bottom}
           style={{
-            background: '#ffffff',
+            background: '#1d1d1f',
             width: 10,
             height: 10,
-            border: '2px solid #1a1a1a',
-            borderRadius: 0, // Kare handle
+            border: '2px solid #ffffff',
+            borderRadius: 0,
           }}
         />
       )}

@@ -2,6 +2,14 @@
 export { BaseBlock } from './base-block';
 export type { BaseBlockData, BaseBlockProps, BlockConfig } from './base-block';
 
+// Background Remove Block
+export { BackgroundRemoveBlock, createBackgroundRemoveNode, defaultBackgroundRemoveConfig } from './background-remove-block';
+export type { BackgroundRemoveBlockData, BackgroundRemoveConfig } from './background-remove-block';
+
+// Prompt Enhancer Block
+export { PromptEnhancerBlock, createPromptEnhancerNode, defaultPromptEnhancerConfig } from './prompt-enhancer-block';
+export type { PromptEnhancerBlockData, PromptEnhancerConfig } from './prompt-enhancer-block';
+
 // Image Generator Block
 export { ImageGeneratorBlock, createImageGeneratorNode, defaultImageGeneratorConfig } from './image-generator-block';
 export type { ImageGeneratorBlockData, ImageGeneratorConfig } from './image-generator-block';
@@ -16,8 +24,10 @@ export type { StyleBlockData, StyleConfig } from './style-block';
 
 // Block Type Registry
 export const BLOCK_TYPES = {
+  BACKGROUND_REMOVE: 'background-remove',
   IMAGE_GENERATOR: 'image-generator',
   INPUT: 'input',
+  PROMPT_ENHANCER: 'prompt-enhancer',
   STYLE: 'style',
 } as const;
 

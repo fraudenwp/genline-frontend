@@ -40,11 +40,11 @@ export default function BlockConfigPanel({ selectedNode, onClose, onUpdate }: Bl
 
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Typography variant="subtitle2" sx={{ color: 'rgba(255,255,255,0.7)', mb: 1 }}>
+        <Typography variant="subtitle2" sx={{ color: '#1d1d1f', mb: 1 }}>
           Görsel Açıklaması
         </Typography>
 
-        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.5)', mb: 1 }}>
+        <Typography variant="caption" sx={{ color: '#6e6e73', mb: 1 }}>
           Oluşturulacak görselin detaylı açıklamasını girin
         </Typography>
 
@@ -63,12 +63,6 @@ export default function BlockConfigPanel({ selectedNode, onClose, onUpdate }: Bl
           fullWidth
           variant="outlined"
           helperText="Bu metin Style bloğuna gönderilecek ve stil kurallarıyla zenginleştirilecek"
-          sx={{
-            '& .MuiInputBase-root': { color: 'white' },
-            '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-            '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-            '& .MuiFormHelperText-root': { color: 'rgba(255,255,255,0.5)' },
-          }}
         />
       </Box>
     );
@@ -80,229 +74,138 @@ export default function BlockConfigPanel({ selectedNode, onClose, onUpdate }: Bl
 
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Typography variant="subtitle2" sx={{ color: 'rgba(255,255,255,0.7)', mb: 1 }}>
-          AI Model ve Ayarlar
+        <Typography variant="subtitle2" sx={{ color: '#1d1d1f', mb: 1 }}>
+          AI Model
         </Typography>
-
-        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.5)', mb: 1 }}>
-          Prompt bir önceki Input block'tan gelecek
+        <Typography variant="caption" sx={{ color: '#6e6e73' }}>
+          Görüntü kalite parametreleri otomatik optimize edilir
         </Typography>
-
         <FormControl fullWidth variant="outlined">
-          <InputLabel sx={{ color: 'rgba(255,255,255,0.7)' }}>AI Model</InputLabel>
+          <InputLabel>Model</InputLabel>
           <Select
             value={structuredInput.model || 'qwen'}
             onChange={(e) =>
               setConfig({
                 ...config,
-                structuredInput: { ...structuredInput, model: e.target.value as 'qwen' | 'nano-banana-pro' },
+                structuredInput: { model: e.target.value as 'qwen' | 'nano-banana-pro' },
               })
             }
-            label="AI Model"
-            sx={{
-              color: 'white',
-              '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-              '& .MuiSvgIcon-root': { color: 'white' },
-            }}
+            label="Model"
           >
             <MenuItem value="qwen">Qwen Image</MenuItem>
             <MenuItem value="nano-banana-pro">Google Nano Banana Pro</MenuItem>
           </Select>
         </FormControl>
-
-        <TextField
-          label="Steps"
-          type="number"
-          value={structuredInput.steps || 25}
-          onChange={(e) =>
-            setConfig({
-              ...config,
-              structuredInput: { ...structuredInput, steps: parseInt(e.target.value) },
-            })
-          }
-          fullWidth
-          variant="outlined"
-          helperText="Inference adım sayısı"
-          sx={{
-            '& .MuiInputBase-root': { color: 'white' },
-            '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-            '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-            '& .MuiFormHelperText-root': { color: 'rgba(255,255,255,0.5)' },
-          }}
-        />
-
-        <TextField
-          label="Scale"
-          type="number"
-          inputProps={{ step: 0.1 }}
-          value={structuredInput.scale || 3.5}
-          onChange={(e) =>
-            setConfig({
-              ...config,
-              structuredInput: { ...structuredInput, scale: parseFloat(e.target.value) },
-            })
-          }
-          fullWidth
-          variant="outlined"
-          helperText="Guidance scale değeri"
-          sx={{
-            '& .MuiInputBase-root': { color: 'white' },
-            '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-            '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-            '& .MuiFormHelperText-root': { color: 'rgba(255,255,255,0.5)' },
-          }}
-        />
-
-        <TextField
-          label="Samples"
-          type="number"
-          value={structuredInput.samples || 1}
-          onChange={(e) =>
-            setConfig({
-              ...config,
-              structuredInput: { ...structuredInput, samples: parseInt(e.target.value) },
-            })
-          }
-          fullWidth
-          variant="outlined"
-          helperText="Oluşturulacak görsel sayısı"
-          sx={{
-            '& .MuiInputBase-root': { color: 'white' },
-            '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-            '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-            '& .MuiFormHelperText-root': { color: 'rgba(255,255,255,0.5)' },
-          }}
-        />
-
-        <TextField
-          label="Seed"
-          type="number"
-          value={structuredInput.seed || 0}
-          onChange={(e) =>
-            setConfig({
-              ...config,
-              structuredInput: { ...structuredInput, seed: parseInt(e.target.value) },
-            })
-          }
-          fullWidth
-          variant="outlined"
-          helperText="0 = rastgele"
-          sx={{
-            '& .MuiInputBase-root': { color: 'white' },
-            '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-            '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-            '& .MuiFormHelperText-root': { color: 'rgba(255,255,255,0.5)' },
-          }}
-        />
       </Box>
     );
   };
 
   const renderStyleConfig = () => {
     const styleConfig = config as StyleConfig;
-    const structuredInput = styleConfig.structuredInput || {};
+    const s = styleConfig.structuredInput || {};
+    const update = (key: string, value: string) =>
+      setConfig({ ...config, structuredInput: { ...s, [key]: value } });
 
     return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Typography variant="subtitle2" sx={{ color: 'rgba(255,255,255,0.7)', mb: 1 }}>
-          Stil ve Boyut Ayarları
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+        <Typography variant="caption" sx={{ color: '#6e6e73' }}>
+          Prompt Style bloğundan geçerek zenginleştirilecek
         </Typography>
 
-        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.5)', mb: 1 }}>
-          Prompt bir önceki Input block'tan gelecek ve bu ayarlarla zenginleştirilecek
-        </Typography>
+        <FormControl fullWidth variant="outlined" size="small">
+          <InputLabel>Boyut</InputLabel>
+          <Select value={s.aspectRatio || '1:1'} onChange={(e) => update('aspectRatio', e.target.value)} label="Boyut">
+            <MenuItem value="1:1">Kare — 1:1 (1024×1024)</MenuItem>
+            <MenuItem value="16:9">Yatay Geniş — 16:9 (1792×1024)</MenuItem>
+            <MenuItem value="9:16">Dikey — 9:16 (1024×1792)</MenuItem>
+            <MenuItem value="4:3">Yatay — 4:3 (1024×768)</MenuItem>
+            <MenuItem value="3:4">Dikey — 3:4 (768×1024)</MenuItem>
+            <MenuItem value="3:2">Panoramik — 3:2 (1536×1024)</MenuItem>
+            <MenuItem value="2:3">Uzun — 2:3 (1024×1536)</MenuItem>
+          </Select>
+        </FormControl>
 
-        <Box sx={{ display: 'flex', gap: 2 }}>
-          <TextField
-            label="Width"
-            type="number"
-            value={structuredInput.width || 1024}
-            onChange={(e) =>
-              setConfig({
-                ...config,
-                structuredInput: { ...structuredInput, width: parseInt(e.target.value) },
-              })
-            }
-            fullWidth
-            variant="outlined"
-            sx={{
-              '& .MuiInputBase-root': { color: 'white' },
-              '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-              '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-            }}
-          />
-
-          <TextField
-            label="Height"
-            type="number"
-            value={structuredInput.height || 1024}
-            onChange={(e) =>
-              setConfig({
-                ...config,
-                structuredInput: { ...structuredInput, height: parseInt(e.target.value) },
-              })
-            }
-            fullWidth
-            variant="outlined"
-            sx={{
-              '& .MuiInputBase-root': { color: 'white' },
-              '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-              '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
-            }}
-          />
-        </Box>
-
-        <FormControl fullWidth variant="outlined">
-          <InputLabel sx={{ color: 'rgba(255,255,255,0.7)' }}>Stil</InputLabel>
-          <Select
-            value={structuredInput.style || 'photorealistic'}
-            onChange={(e) =>
-              setConfig({
-                ...config,
-                structuredInput: { ...structuredInput, style: e.target.value },
-              })
-            }
-            label="Stil"
-            sx={{
-              color: 'white',
-              '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-              '& .MuiSvgIcon-root': { color: 'white' },
-            }}
-          >
-            <MenuItem value="photorealistic">Photorealistic</MenuItem>
+        <FormControl fullWidth variant="outlined" size="small">
+          <InputLabel>Görsel Stil</InputLabel>
+          <Select value={s.style || 'photorealistic'} onChange={(e) => update('style', e.target.value)} label="Görsel Stil">
+            <MenuItem value="photorealistic">Gerçekçi (Photorealistic)</MenuItem>
             <MenuItem value="anime">Anime</MenuItem>
-            <MenuItem value="oil-painting">Oil Painting</MenuItem>
-            <MenuItem value="digital-art">Digital Art</MenuItem>
-            <MenuItem value="watercolor">Watercolor</MenuItem>
-            <MenuItem value="sketch">Sketch</MenuItem>
+            <MenuItem value="oil-painting">Yağlı Boya</MenuItem>
+            <MenuItem value="digital-art">Dijital Sanat</MenuItem>
+            <MenuItem value="watercolor">Suluboya</MenuItem>
+            <MenuItem value="sketch">Karakalem</MenuItem>
             <MenuItem value="3d-render">3D Render</MenuItem>
-            <MenuItem value="pixel-art">Pixel Art</MenuItem>
+            <MenuItem value="pixel-art">Piksel Sanat</MenuItem>
+            <MenuItem value="cinematic">Sinematik</MenuItem>
+            <MenuItem value="comic">Çizgi Roman</MenuItem>
           </Select>
         </FormControl>
 
-        <FormControl fullWidth variant="outlined">
-          <InputLabel sx={{ color: 'rgba(255,255,255,0.7)' }}>Kalite</InputLabel>
-          <Select
-            value={structuredInput.quality || 'high'}
-            onChange={(e) =>
-              setConfig({
-                ...config,
-                structuredInput: { ...structuredInput, quality: e.target.value },
-              })
-            }
-            label="Kalite"
-            sx={{
-              color: 'white',
-              '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.3)' },
-              '& .MuiSvgIcon-root': { color: 'white' },
-            }}
-          >
-            <MenuItem value="draft">Draft</MenuItem>
-            <MenuItem value="standard">Standard</MenuItem>
-            <MenuItem value="high">High</MenuItem>
-            <MenuItem value="ultra">Ultra</MenuItem>
+        <FormControl fullWidth variant="outlined" size="small">
+          <InputLabel>Işıklandırma</InputLabel>
+          <Select value={s.lighting || 'natural'} onChange={(e) => update('lighting', e.target.value)} label="Işıklandırma">
+            <MenuItem value="natural">Doğal</MenuItem>
+            <MenuItem value="golden_hour">Altın Saat</MenuItem>
+            <MenuItem value="studio">Stüdyo</MenuItem>
+            <MenuItem value="dramatic">Dramatik</MenuItem>
+            <MenuItem value="soft">Yumuşak</MenuItem>
+            <MenuItem value="neon">Neon</MenuItem>
+            <MenuItem value="moody">Kasvetli</MenuItem>
+            <MenuItem value="backlit">Arka Işık</MenuItem>
           </Select>
         </FormControl>
+
+        <FormControl fullWidth variant="outlined" size="small">
+          <InputLabel>Kamera</InputLabel>
+          <Select value={s.camera || 'medium_shot'} onChange={(e) => update('camera', e.target.value)} label="Kamera">
+            <MenuItem value="medium_shot">Orta Plan</MenuItem>
+            <MenuItem value="close_up">Yakın Çekim</MenuItem>
+            <MenuItem value="wide_angle">Geniş Açı</MenuItem>
+            <MenuItem value="birds_eye">Kuş Bakışı</MenuItem>
+            <MenuItem value="macro">Makro</MenuItem>
+            <MenuItem value="fisheye">Balık Gözü</MenuItem>
+            <MenuItem value="bokeh">Bokeh</MenuItem>
+          </Select>
+        </FormControl>
+
+        <FormControl fullWidth variant="outlined" size="small">
+          <InputLabel>Atmosfer</InputLabel>
+          <Select value={s.mood || 'vibrant'} onChange={(e) => update('mood', e.target.value)} label="Atmosfer">
+            <MenuItem value="vibrant">Canlı</MenuItem>
+            <MenuItem value="dark">Karanlık</MenuItem>
+            <MenuItem value="bright">Parlak</MenuItem>
+            <MenuItem value="dramatic">Dramatik</MenuItem>
+            <MenuItem value="pastel">Pastel</MenuItem>
+            <MenuItem value="minimalist">Minimal</MenuItem>
+            <MenuItem value="cozy">Sıcak</MenuItem>
+            <MenuItem value="futuristic">Fütürist</MenuItem>
+          </Select>
+        </FormControl>
+
+        <FormControl fullWidth variant="outlined" size="small">
+          <InputLabel>Renk Paleti</InputLabel>
+          <Select value={s.colorPalette || 'vivid'} onChange={(e) => update('colorPalette', e.target.value)} label="Renk Paleti">
+            <MenuItem value="vivid">Canlı Renkler</MenuItem>
+            <MenuItem value="warm">Sıcak Tonlar</MenuItem>
+            <MenuItem value="cool">Soğuk Tonlar</MenuItem>
+            <MenuItem value="monochrome">Tek Renk</MenuItem>
+            <MenuItem value="pastel">Pastel</MenuItem>
+            <MenuItem value="earth">Toprak Tonları</MenuItem>
+            <MenuItem value="neon">Neon</MenuItem>
+          </Select>
+        </FormControl>
+
+        <TextField
+          label="Negatif Prompt (isteğe bağlı)"
+          placeholder="İstemediğiniz unsurlar: blur, watermark, cartoon..."
+          value={s.negativePrompt || ''}
+          onChange={(e) => update('negativePrompt', e.target.value)}
+          multiline
+          rows={2}
+          fullWidth
+          variant="outlined"
+          size="small"
+        />
       </Box>
     );
   };
@@ -315,6 +218,28 @@ export default function BlockConfigPanel({ selectedNode, onClose, onUpdate }: Bl
         return renderInputConfig();
       case 'style':
         return renderStyleConfig();
+      case 'prompt-enhancer':
+        return (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Typography variant="subtitle2" sx={{ color: '#1d1d1f' }}>
+              Prompt Güzelleştirici
+            </Typography>
+            <Typography variant="caption" sx={{ color: '#6e6e73' }}>
+              Önceki bloktan gelen metni GPT-5 Nano kullanarak zenginleştirir. Ayar gerekmez.
+            </Typography>
+          </Box>
+        );
+      case 'background-remove':
+        return (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Typography variant="subtitle2" sx={{ color: '#1d1d1f' }}>
+              Arka Plan Kaldırıcı
+            </Typography>
+            <Typography variant="caption" sx={{ color: '#6e6e73' }}>
+              Önceki bloktan gelen görselin arka planını otomatik olarak kaldırır. Ayar gerekmez.
+            </Typography>
+          </Box>
+        );
       case 'image-generator':
         return renderImageGeneratorConfig();
       default:
@@ -334,9 +259,9 @@ export default function BlockConfigPanel({ selectedNode, onClose, onUpdate }: Bl
       PaperProps={{
         sx: {
           width: 400,
-          background: 'rgba(20, 20, 20, 0.95)',
-          backdropFilter: 'blur(20px)',
-          borderLeft: '1px solid rgba(139, 92, 246, 0.3)',
+          background: '#ffffff',
+          borderLeft: '1px solid #d2d2d7',
+          boxShadow: '-4px 0 16px rgba(0,0,0,0.06)',
         },
       }}
     >
@@ -344,24 +269,24 @@ export default function BlockConfigPanel({ selectedNode, onClose, onUpdate }: Bl
         {/* Header */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 600, color: 'white' }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, color: '#1d1d1f' }}>
               Block Ayarları
             </Typography>
             <Typography variant="caption" color="text.secondary">
               {selectedNode.data.label as string}
             </Typography>
           </Box>
-          <IconButton onClick={onClose} size="small" sx={{ color: 'rgba(255,255,255,0.7)' }}>
+          <IconButton onClick={onClose} size="small" sx={{ color: '#6e6e73' }}>
             <Icon icon="mdi:close" width={24} height={24} />
           </IconButton>
         </Box>
 
-        <Divider sx={{ mb: 3, borderColor: 'rgba(255,255,255,0.1)' }} />
+        <Divider sx={{ mb: 3 }} />
 
         {/* Config Form */}
         <Box sx={{ mb: 3 }}>{renderConfigForm()}</Box>
 
-        <Divider sx={{ mb: 3, borderColor: 'rgba(255,255,255,0.1)' }} />
+        <Divider sx={{ mb: 3 }} />
 
         {/* Actions */}
         <Box sx={{ display: 'flex', gap: 2 }}>
@@ -370,12 +295,9 @@ export default function BlockConfigPanel({ selectedNode, onClose, onUpdate }: Bl
             onClick={onClose}
             fullWidth
             sx={{
-              borderColor: 'rgba(255,255,255,0.3)',
-              color: 'white',
-              '&:hover': {
-                borderColor: 'rgba(255,255,255,0.5)',
-                background: 'rgba(255,255,255,0.05)',
-              },
+              borderColor: '#d2d2d7',
+              color: '#1d1d1f',
+              '&:hover': { borderColor: '#1d1d1f', background: '#f5f5f7' },
             }}
           >
             İptal
@@ -386,10 +308,9 @@ export default function BlockConfigPanel({ selectedNode, onClose, onUpdate }: Bl
             fullWidth
             startIcon={<Icon icon="mdi:check" width={20} height={20} />}
             sx={{
-              background: 'linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%)',
-              '&:hover': {
-                background: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-              },
+              background: '#0071e3',
+              color: '#ffffff',
+              '&:hover': { background: '#0058b0' },
             }}
           >
             Kaydet

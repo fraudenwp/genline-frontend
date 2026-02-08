@@ -21,6 +21,7 @@ import {
   DialogActions,
   TextField,
 } from '@mui/material';
+import { toast } from 'sonner';
 import { Icon } from '@iconify/react';
 import { Automation } from '../../../types/automation';
 import { fetchAutomations, deleteAutomation, createAutomation, updateAutomation, executeAutomation } from '../../../actions/automation';
@@ -31,12 +32,13 @@ interface AutomationCardProps {
   automation: Automation;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
-  onExecute: (id: string) => void;
 }
 
-function AutomationCard({ automation, onEdit, onDelete, onExecute }: AutomationCardProps) {
+function AutomationCard({ automation, onEdit, onDelete }: AutomationCardProps) {
   const router = useRouter();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [executeDialogOpen, setExecuteDialogOpen] = useState(false);
+  const [runtimePrompt, setRuntimePrompt] = useState('');
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     event.stopPropagation();
@@ -59,9 +61,21 @@ function AutomationCard({ automation, onEdit, onDelete, onExecute }: AutomationC
     onDelete(automation.id);
   };
 
-  const handleExecute = (event: React.MouseEvent) => {
+  const handleExecuteClick = (event: React.MouseEvent) => {
     event.stopPropagation();
-    onExecute(automation.id);
+    setRuntimePrompt('');
+    setExecuteDialogOpen(true);
+  };
+
+  const handleExecuteConfirm = async () => {
+    setExecuteDialogOpen(false);
+    try {
+      await executeAutomation(automation.id, undefined, { prompt: runtimePrompt });
+      toast.success('Otomasyon başarıyla çalıştırıldı! Arka planda işleniyor...');
+    } catch (err) {
+      console.error('Error executing automation:', err);
+      toast.error('Otomasyon çalıştırılırken bir hata oluştu');
+    }
   };
 
   const handleCardClick = () => {
@@ -138,24 +152,57 @@ function AutomationCard({ automation, onEdit, onDelete, onExecute }: AutomationC
             )}
           </Box>
 
-          {/* Execute Button */}
           <Box sx={{ mt: 3, pt: 2, borderTop: '1px solid #d2d2d7' }}>
             <Button
               fullWidth
               variant="contained"
-              onClick={handleExecute}
+              onClick={handleExecuteClick}
               startIcon={<Icon icon="mdi:play" width={20} height={20} />}
-              sx={{
-                background: '#34c759',
-                color: '#ffffff',
-                '&:hover': { background: '#28a745' },
-              }}
+              sx={{ background: '#34c759', color: '#ffffff', '&:hover': { background: '#28a745' } }}
             >
               Çalıştır
             </Button>
           </Box>
         </CardContent>
       </CardActionArea>
+
+      {/* Execute Dialog */}
+      <Dialog
+        open={executeDialogOpen}
+        onClose={() => setExecuteDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        onClick={(e) => e.stopPropagation()}
+      >
+        <DialogTitle sx={{ fontWeight: 600 }}>Otomasyonu Çalıştır</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            label="Prompt"
+            placeholder="Oluşturulacak görselin açıklamasını girin..."
+            value={runtimePrompt}
+            onChange={(e) => setRuntimePrompt(e.target.value)}
+            multiline
+            rows={4}
+            fullWidth
+            variant="outlined"
+            sx={{ mt: 1 }}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 3 }}>
+          <Button onClick={() => setExecuteDialogOpen(false)} sx={{ color: '#1d1d1f' }}>
+            İptal
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleExecuteConfirm}
+            disabled={!runtimePrompt.trim()}
+            sx={{ background: '#34c759', '&:hover': { background: '#28a745' } }}
+          >
+            Çalıştır
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Menu
         anchorEl={anchorEl}
@@ -191,6 +238,8 @@ export default function AutomationList() {
   const [editAutomationName, setEditAutomationName] = useState('');
   const [editAutomationDescription, setEditAutomationDescription] = useState('');
   const [updating, setUpdating] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     loadAutomations();
@@ -216,7 +265,7 @@ export default function AutomationList() {
 
   const handleCreateConfirm = async () => {
     if (!newAutomationName.trim()) {
-      alert('Otomasyon adı gereklidir');
+      toast.error('Otomasyon adı gereklidir');
       return;
     }
 
@@ -235,7 +284,7 @@ export default function AutomationList() {
       router.push(`/dashboard/automation/${newAutomation.id}`);
     } catch (err) {
       console.error('Error creating automation:', err);
-      alert('Otomasyon oluşturulurken bir hata oluştu');
+      toast.error('Otomasyon oluşturulurken bir hata oluştu');
     } finally {
       setCreating(false);
     }
@@ -259,7 +308,7 @@ export default function AutomationList() {
 
   const handleEditConfirm = async () => {
     if (!editingAutomation || !editAutomationName.trim()) {
-      alert('Otomasyon adı gereklidir');
+      toast.error('Otomasyon adı gereklidir');
       return;
     }
 
@@ -283,7 +332,7 @@ export default function AutomationList() {
       setEditAutomationDescription('');
     } catch (err) {
       console.error('Error updating automation:', err);
-      alert('Otomasyon güncellenirken bir hata oluştu');
+      toast.error('Otomasyon güncellenirken bir hata oluştu');
     } finally {
       setUpdating(false);
     }
@@ -296,27 +345,23 @@ export default function AutomationList() {
     setEditAutomationDescription('');
   };
 
-  const handleExecute = async (id: string) => {
-    try {
-      await executeAutomation(id);
-      alert('Otomasyon başarıyla çalıştırıldı! Arka planda işleniyor...');
-    } catch (err) {
-      console.error('Error executing automation:', err);
-      alert('Otomasyon çalıştırılırken bir hata oluştu');
-    }
+
+  const handleDelete = (id: string) => {
+    setDeletingId(id);
+    setDeleteConfirmOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Bu otomasyonu silmek istediğinizden emin misiniz?')) {
-      return;
-    }
-
+  const handleDeleteConfirm = async () => {
+    if (!deletingId) return;
+    setDeleteConfirmOpen(false);
     try {
-      await deleteAutomation(id);
-      setAutomations(automations.filter(a => a.id !== id));
+      await deleteAutomation(deletingId);
+      setAutomations(automations.filter(a => a.id !== deletingId));
     } catch (err) {
       console.error('Error deleting automation:', err);
-      alert('Otomasyon silinirken bir hata oluştu');
+      toast.error('Otomasyon silinirken bir hata oluştu');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -398,7 +443,6 @@ export default function AutomationList() {
                 automation={automation}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
-                onExecute={handleExecute}
               />
             </Grid>
           ))}
@@ -500,6 +544,32 @@ export default function AutomationList() {
             }}
           >
             {creating ? 'Oluşturuluyor...' : 'Oluştur'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{ sx: { background: '#ffffff', border: '1px solid #d2d2d7' } }}
+      >
+        <DialogTitle sx={{ fontWeight: 600 }}>Otomasyonu Sil</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2">Bu otomasyonu silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.</Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 3 }}>
+          <Button onClick={() => setDeleteConfirmOpen(false)} sx={{ color: 'text.secondary' }}>
+            İptal
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleDeleteConfirm}
+            sx={{ background: '#ff3b30', '&:hover': { background: '#d32f2f' } }}
+          >
+            Sil
           </Button>
         </DialogActions>
       </Dialog>

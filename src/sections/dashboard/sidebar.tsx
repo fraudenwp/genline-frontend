@@ -25,6 +25,7 @@ export default function DashboardSidebar() {
 
   const isAutomationsActive =
     pathname === '/dashboard/automation' || pathname.startsWith('/dashboard/automation');
+  const isGalleryActive = pathname === '/dashboard/gallery';
 
   return (
     <Box
@@ -70,9 +71,7 @@ export default function DashboardSidebar() {
             mb: 0.5,
             color: isAutomationsActive ? '#0071e3' : '#1d1d1f',
             background: isAutomationsActive ? 'rgba(0, 113, 227, 0.08)' : 'transparent',
-            '&:hover': {
-              background: 'rgba(0, 0, 0, 0.04)',
-            },
+            '&:hover': { background: 'rgba(0, 0, 0, 0.04)' },
           }}
         >
           <ListItemIcon sx={{ minWidth: 36, color: 'inherit' }}>
@@ -81,6 +80,24 @@ export default function DashboardSidebar() {
           <ListItemText
             primary="Otomasyonlar"
             primaryTypographyProps={{ fontSize: 14, fontWeight: isAutomationsActive ? 600 : 400 }}
+          />
+        </ListItemButton>
+
+        <ListItemButton
+          onClick={() => router.push('/dashboard/gallery')}
+          sx={{
+            mb: 0.5,
+            color: isGalleryActive ? '#0071e3' : '#1d1d1f',
+            background: isGalleryActive ? 'rgba(0, 113, 227, 0.08)' : 'transparent',
+            '&:hover': { background: 'rgba(0, 0, 0, 0.04)' },
+          }}
+        >
+          <ListItemIcon sx={{ minWidth: 36, color: 'inherit' }}>
+            <Icon icon="mdi:image-multiple-outline" width={20} />
+          </ListItemIcon>
+          <ListItemText
+            primary="Galeri"
+            primaryTypographyProps={{ fontSize: 14, fontWeight: isGalleryActive ? 600 : 400 }}
           />
         </ListItemButton>
 

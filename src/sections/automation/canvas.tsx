@@ -17,13 +17,19 @@ import {
   useReactFlow,
   ReactFlowProvider,
   NodeTypes,
+  EdgeTypes,
   NodeChange,
   EdgeChange,
+  EdgeProps,
+  BaseEdge,
+  EdgeLabelRenderer,
+  getBezierPath,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import { toast } from 'sonner';
 import { Icon } from '@iconify/react';
-import { Box, Button, CircularProgress, Alert, IconButton } from '@mui/material';
-import { ImageGeneratorBlock, createImageGeneratorNode, defaultImageGeneratorConfig, InputBlock, createInputNode, defaultInputConfig, StyleBlock, createStyleNode, defaultStyleConfig } from './components/blocks';
+import { Box, Button, CircularProgress, Alert, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, TextField } from '@mui/material';
+import { BackgroundRemoveBlock, createBackgroundRemoveNode, ImageGeneratorBlock, createImageGeneratorNode, defaultImageGeneratorConfig, InputBlock, createInputNode, defaultInputConfig, PromptEnhancerBlock, createPromptEnhancerNode, StyleBlock, createStyleNode, defaultStyleConfig } from './components/blocks';
 import BlockConfigPanel from './components/block-config-panel';
 import {
   fetchAutomation,
@@ -38,6 +44,62 @@ import {
 } from '../../actions/automation';
 import type { Automation, AutomationBlock, AutomationBlockConnection } from '../../types/automation';
 
+// Custom deletable edge with hover × button
+function DeletableEdge({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  style,
+  markerEnd,
+}: EdgeProps) {
+  const { setEdges } = useReactFlow();
+  const [edgePath, labelX, labelY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
+
+  return (
+    <>
+      <BaseEdge path={edgePath} markerEnd={markerEnd} style={style} />
+      <EdgeLabelRenderer>
+        <div
+          className="nodrag nopan"
+          style={{
+            position: 'absolute',
+            transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
+            pointerEvents: 'all',
+          }}
+        >
+          <button
+            onClick={() => setEdges((eds) => eds.filter((e) => e.id !== id))}
+            onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = '#ff3b30'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.4'; e.currentTarget.style.color = '#6e6e73'; }}
+            style={{
+              width: 18,
+              height: 18,
+              borderRadius: '50%',
+              border: '1px solid #d2d2d7',
+              background: '#ffffff',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 12,
+              color: '#6e6e73',
+              padding: 0,
+              opacity: 0.4,
+              transition: 'opacity 0.15s, color 0.15s',
+            }}
+          >
+            ×
+          </button>
+        </div>
+      </EdgeLabelRenderer>
+    </>
+  );
+}
+
 // Icon component wrappers
 const ImageIcon = ({ className }: { className?: string }) => (
   <Icon icon="mdi:image" className={className} width={20} height={20} />
@@ -49,6 +111,14 @@ const InputIcon = ({ className }: { className?: string }) => (
 
 const StyleIcon = ({ className }: { className?: string }) => (
   <Icon icon="mdi:palette" className={className} width={20} height={20} />
+);
+
+const BgRemoveIcon = ({ className }: { className?: string }) => (
+  <Icon icon="mdi:image-off" className={className} width={20} height={20} />
+);
+
+const PromptEnhancerIcon = ({ className }: { className?: string }) => (
+  <Icon icon="mdi:magic-staff" className={className} width={20} height={20} />
 );
 
 const blockTypes = [
@@ -72,6 +142,20 @@ const blockTypes = [
     color: 'bg-purple-500',
     icon: ImageIcon,
     description: 'AI görsel oluşturucu'
+  },
+  {
+    type: 'backgroundRemove',
+    label: 'Background Remove',
+    color: 'bg-orange-500',
+    icon: BgRemoveIcon,
+    description: 'Arka plan kaldırıcı'
+  },
+  {
+    type: 'promptEnhancer',
+    label: 'Prompt Enhancer',
+    color: 'bg-pink-500',
+    icon: PromptEnhancerIcon,
+    description: 'Prompt güzelleştirici'
   },
 ];
 
@@ -122,6 +206,8 @@ function FlowCanvas() {
   const [executing, setExecuting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
+  const [executeDialogOpen, setExecuteDialogOpen] = useState(false);
+  const [runtimePrompt, setRuntimePrompt] = useState('');
 
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition } = useReactFlow();
@@ -129,9 +215,13 @@ function FlowCanvas() {
   const connectionMapRef = useRef<Map<string, AutomationBlockConnection>>(new Map());
 
   // Register custom node types
+  const edgeTypesConfig: EdgeTypes = useMemo(() => ({ deletable: DeletableEdge }), []);
+
   const nodeTypesConfig: NodeTypes = useMemo(
     () => ({
-      input: InputBlock,
+      backgroundRemove: BackgroundRemoveBlock,
+      inputBlock: InputBlock,
+      promptEnhancer: PromptEnhancerBlock,
       style: StyleBlock,
       imageGenerator: ImageGeneratorBlock,
     }),
@@ -161,7 +251,7 @@ function FlowCanvas() {
         // Convert blocks to nodes
         const loadedNodes: Node[] = blocks.map(block => {
           // Map backend type to frontend node type
-          const nodeType = block.type === 'image-generator' ? 'imageGenerator' : block.type;
+          const nodeType = block.type === 'image-generator' ? 'imageGenerator' : block.type === 'input' ? 'inputBlock' : block.type === 'background-remove' ? 'backgroundRemove' : block.type === 'prompt-enhancer' ? 'promptEnhancer' : block.type;
 
           // Extract position and label from config
           const blockConfig = block.config as any;
@@ -239,16 +329,23 @@ function FlowCanvas() {
   }, [automationId, setNodes, setEdges]);
 
   // Execute automation
-  const handleExecute = async () => {
+  const handleExecute = () => {
     if (!automation) return;
+    setRuntimePrompt('');
+    setExecuteDialogOpen(true);
+  };
+
+  const handleExecuteConfirm = async () => {
+    if (!automation) return;
+    setExecuteDialogOpen(false);
 
     try {
       setExecuting(true);
       setError(null);
 
-      await executeAutomation(automation.id);
+      await executeAutomation(automation.id, undefined, { prompt: runtimePrompt });
 
-      alert('Otomasyon başarıyla çalıştırıldı! Arka planda işleniyor...');
+      toast.success('Otomasyon başarıyla çalıştırıldı! Arka planda işleniyor...');
     } catch (err) {
       console.error('Error executing automation:', err);
       setError('Otomasyon çalıştırılırken bir hata oluştu');
@@ -339,7 +436,7 @@ function FlowCanvas() {
         );
       }
 
-      alert('Otomasyon başarıyla kaydedildi!');
+      toast.success('Otomasyon başarıyla kaydedildi!');
     } catch (err) {
       console.error('Error saving automation:', err);
       setError('Otomasyon kaydedilirken bir hata oluştu');
@@ -374,9 +471,13 @@ function FlowCanvas() {
         return;
       }
 
-      // Validation: Style block should receive input from Input block
-      if (targetNode.data.type === 'style' && sourceNode.data.type !== 'input') {
-        setError('Style bloğu sadece Input bloğundan girdi alabilir.');
+      // Validation: Style block should receive input from Input or Prompt Enhancer block
+      if (
+        targetNode.data.type === 'style' &&
+        sourceNode.data.type !== 'input' &&
+        sourceNode.data.type !== 'prompt-enhancer'
+      ) {
+        setError('Style bloğu sadece Input veya Prompt Enhancer bloğundan girdi alabilir.');
         return;
       }
 
@@ -479,6 +580,12 @@ function FlowCanvas() {
           break;
         case 'style':
           newNode = createStyleNode(nodeId, position) as Node;
+          break;
+        case 'backgroundRemove':
+          newNode = createBackgroundRemoveNode(nodeId, position) as Node;
+          break;
+        case 'promptEnhancer':
+          newNode = createPromptEnhancerNode(nodeId, position) as Node;
           break;
         case 'imageGenerator':
           newNode = createImageGeneratorNode(nodeId, position) as Node;
@@ -623,6 +730,7 @@ function FlowCanvas() {
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypesConfig}
+        edgeTypes={edgeTypesConfig}
         onNodesChange={handleNodesChange}
         onEdgesChange={handleEdgesChange}
         onConnect={onConnect}
@@ -636,6 +744,7 @@ function FlowCanvas() {
         deleteKeyCode="Delete"
         fitView
         defaultEdgeOptions={{
+          type: 'deletable',
           style: {
             stroke: '#1d1d1f',
             strokeWidth: 1.5,
@@ -647,7 +756,7 @@ function FlowCanvas() {
           nodeColor={() => '#d2d2d7'}
           maskColor="rgba(245, 245, 247, 0.8)"
         />
-        <Background variant={BackgroundVariant.Dots} gap={16} size={1} color="#d2d2d7" />
+        <Background variant={BackgroundVariant.Dots} gap={16} size={1} color="#878787" />
       </ReactFlow>
 
       {/* Block Config Panel */}
@@ -656,6 +765,44 @@ function FlowCanvas() {
         onClose={handleCloseConfigPanel}
         onUpdate={handleConfigUpdate}
       />
+
+      {/* Execute Dialog */}
+      <Dialog
+        open={executeDialogOpen}
+        onClose={() => setExecuteDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{ sx: { background: '#ffffff', border: '1px solid #d2d2d7' } }}
+      >
+        <DialogTitle sx={{ fontWeight: 600 }}>Otomasyonu Çalıştır</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            label="Prompt"
+            placeholder="Oluşturulacak görselin açıklamasını girin..."
+            value={runtimePrompt}
+            onChange={(e) => setRuntimePrompt(e.target.value)}
+            multiline
+            rows={4}
+            fullWidth
+            variant="outlined"
+            sx={{ mt: 1 }}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 3 }}>
+          <Button onClick={() => setExecuteDialogOpen(false)} sx={{ color: '#1d1d1f' }}>
+            İptal
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleExecuteConfirm}
+            disabled={!runtimePrompt.trim()}
+            sx={{ background: '#34c759', '&:hover': { background: '#28a745' } }}
+          >
+            Çalıştır
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   );
 }
