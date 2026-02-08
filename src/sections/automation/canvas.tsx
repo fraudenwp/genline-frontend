@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useRef, DragEvent } from 'react';
+import { useCallback, useRef, DragEvent, useMemo, useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import {
   ReactFlow,
   Node,
@@ -15,76 +16,81 @@ import {
   BackgroundVariant,
   useReactFlow,
   ReactFlowProvider,
+  NodeTypes,
+  NodeChange,
+  EdgeChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import { Icon } from '@iconify/react';
+import { Box, Button, CircularProgress, Alert, IconButton } from '@mui/material';
+import { ImageGeneratorBlock, createImageGeneratorNode, defaultImageGeneratorConfig } from './components/blocks';
+import BlockConfigPanel from './components/block-config-panel';
+import {
+  fetchAutomation,
+  fetchAutomationBlocks,
+  fetchAutomationBlockConnections,
+  createAutomationBlock,
+  updateAutomationBlock,
+  deleteAutomationBlock,
+  createAutomationBlockConnection,
+  deleteAutomationBlockConnection,
+  executeAutomation,
+} from '../../actions/automation';
+import type { Automation, AutomationBlock, AutomationBlockConnection } from '../../types/automation';
 
-const initialNodes: Node[] = [
-  {
-    id: '1',
-    type: 'input',
-    data: { label: 'Başlangıç' },
-    position: { x: 250, y: 0 },
-  },
-  {
-    id: '2',
-    data: { label: 'İşlem 1' },
-    position: { x: 100, y: 100 },
-  },
-  {
-    id: '3',
-    data: { label: 'İşlem 2' },
-    position: { x: 400, y: 100 },
-  },
-  {
-    id: '4',
-    type: 'output',
-    data: { label: 'Sonuç' },
-    position: { x: 250, y: 200 },
-  },
-];
+// Icon component wrapper
+const ImageIcon = ({ className }: { className?: string }) => (
+  <Icon icon="mdi:image" className={className} width={20} height={20} />
+);
 
-const initialEdges: Edge[] = [
-  { id: 'e1-2', source: '1', target: '2', animated: true },
-  { id: 'e1-3', source: '1', target: '3', animated: true },
-  { id: 'e2-4', source: '2', target: '4' },
-  { id: 'e3-4', source: '3', target: '4' },
-];
-
-const nodeTypes = [
-  { type: 'default', label: 'İşlem', color: 'bg-blue-100' },
-  { type: 'input', label: 'Başlangıç', color: 'bg-green-100' },
-  { type: 'output', label: 'Sonuç', color: 'bg-red-100' },
+const blockTypes = [
+  {
+    type: 'imageGenerator',
+    label: 'Image Generator',
+    color: 'bg-purple-500',
+    icon: ImageIcon,
+    description: 'AI görsel oluşturucu'
+  },
 ];
 
 function Sidebar() {
-  const onDragStart = (event: DragEvent<HTMLDivElement>, nodeType: string, label: string) => {
+  const onDragStart = (event: DragEvent<HTMLDivElement>, nodeType: string, label: string, description: string) => {
     event.dataTransfer.setData('application/reactflow', nodeType);
     event.dataTransfer.setData('label', label);
+    event.dataTransfer.setData('description', description);
     event.dataTransfer.effectAllowed = 'move';
   };
 
   return (
     <aside className="w-64 bg-gray-900 text-white p-4 border-r border-gray-700">
-      <h2 className="text-xl font-bold mb-6">Node Tipleri</h2>
+      <h2 className="text-xl font-bold mb-6">Automation Blocks</h2>
       <div className="space-y-3">
-        {nodeTypes.map((node) => (
-          <div
-            key={node.type}
-            className={`${node.color} text-gray-900 p-4 rounded-lg cursor-move hover:shadow-lg transition-shadow border-2 border-gray-400`}
-            draggable
-            onDragStart={(e) => onDragStart(e, node.type, node.label)}
-          >
-            <div className="font-semibold">{node.label}</div>
-            <div className="text-xs text-gray-600 mt-1">Sürükle ve bırak</div>
-          </div>
-        ))}
+        {blockTypes.map((block) => {
+          const IconComponent = block.icon;
+          return (
+            <div
+              key={block.type}
+              className={`${block.color} bg-opacity-20 backdrop-blur-sm p-4 rounded-lg cursor-move hover:shadow-lg hover:shadow-purple-500/50 transition-all border-2 border-purple-500/30 hover:border-purple-500`}
+              draggable
+              onDragStart={(e) => onDragStart(e, block.type, block.label, block.description)}
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <IconComponent className="text-purple-400" />
+                <div className="font-semibold text-white">{block.label}</div>
+              </div>
+              <div className="text-xs text-gray-400 mt-1">{block.description}</div>
+              <div className="text-xs text-gray-500 mt-2">Sürükle ve bırak</div>
+            </div>
+          );
+        })}
       </div>
       <div className="mt-8 p-3 bg-gray-800 rounded text-sm text-gray-300">
         <p className="font-semibold mb-2">Nasıl Kullanılır:</p>
         <ul className="text-xs space-y-1 list-disc list-inside">
-          <li>Node'ları sürükle</li>
+          <li>Block'ları sürükle</li>
           <li>Canvas'a bırak</li>
           <li>Bağlantılar oluştur</li>
+          <li>Block'a tıkla düzenle</li>
         </ul>
       </div>
     </aside>
@@ -92,39 +98,236 @@ function Sidebar() {
 }
 
 function FlowCanvas() {
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+  const params = useParams();
+  const router = useRouter();
+  const automationId = params?.id as string;
+
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [automation, setAutomation] = useState<Automation | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [executing, setExecuting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedNode, setSelectedNode] = useState<Node | null>(null);
+
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition } = useReactFlow();
+  const blockMapRef = useRef<Map<string, AutomationBlock>>(new Map());
+  const connectionMapRef = useRef<Map<string, AutomationBlockConnection>>(new Map());
+
+  // Register custom node types
+  const nodeTypesConfig: NodeTypes = useMemo(
+    () => ({
+      imageGenerator: ImageGeneratorBlock,
+    }),
+    []
+  );
+
+  // Load automation data
+  useEffect(() => {
+    if (!automationId) {
+      setLoading(false);
+      return;
+    }
+
+    const loadAutomation = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        // Load automation
+        const automationData = await fetchAutomation(automationId);
+        setAutomation(automationData);
+
+        // Load blocks
+        const blocks = await fetchAutomationBlocks(automationId);
+        blocks.forEach(block => blockMapRef.current.set(block.id, block));
+
+        // Convert blocks to nodes
+        const loadedNodes: Node[] = blocks.map(block => {
+          // Map backend type to frontend node type
+          const nodeType = block.type === 'image-generator' ? 'imageGenerator' : block.type;
+
+          // Extract position and label from config
+          const blockConfig = block.config as any;
+          const { position, label, ...actualConfig } = blockConfig || {};
+
+          // Merge with default config for image-generator blocks
+          let mergedConfig = actualConfig;
+          if (block.type === 'image-generator') {
+            mergedConfig = {
+              structuredInput: {
+                ...defaultImageGeneratorConfig.structuredInput,
+                ...(actualConfig.structuredInput || {}),
+              },
+            };
+          }
+
+          return {
+            id: block.id,
+            type: nodeType,
+            position: position || { x: 0, y: 0 },
+            data: {
+              label: label || 'Image Generator',
+              type: block.type,
+              description: 'AI görsel oluşturucu',
+              config: mergedConfig,
+            } as Record<string, unknown>,
+          };
+        });
+        setNodes(loadedNodes);
+
+        // Load connections
+        const connections = await fetchAutomationBlockConnections(automationId);
+        connections.forEach(conn => connectionMapRef.current.set(conn.id, conn));
+
+        // Convert connections to edges
+        const loadedEdges: Edge[] = connections.map(conn => ({
+          id: conn.id,
+          source: conn.from_block_id,
+          target: conn.to_block_id,
+        }));
+        setEdges(loadedEdges);
+
+      } catch (err) {
+        console.error('Error loading automation:', err);
+        setError('Otomasyon yüklenirken bir hata oluştu');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadAutomation();
+  }, [automationId, setNodes, setEdges]);
+
+  // Execute automation
+  const handleExecute = async () => {
+    if (!automation) return;
+
+    try {
+      setExecuting(true);
+      setError(null);
+
+      await executeAutomation(automation.id);
+
+      alert('Otomasyon başarıyla çalıştırıldı! Arka planda işleniyor...');
+    } catch (err) {
+      console.error('Error executing automation:', err);
+      setError('Otomasyon çalıştırılırken bir hata oluştu');
+    } finally {
+      setExecuting(false);
+    }
+  };
+
+  // Save automation
+  const handleSave = async () => {
+    if (!automation) return;
+
+    try {
+      setSaving(true);
+      setError(null);
+
+      const currentAutomationId = automation.id;
+
+      // Save all blocks
+      for (const node of nodes) {
+        const existingBlock = blockMapRef.current.get(node.id);
+        const blockData = {
+          type: node.data.type as string,
+          config: {
+            ...(typeof node.data.config === 'object' ? node.data.config : {}),
+            position: node.position,
+            label: node.data.label,
+          },
+          automation_id: currentAutomationId,
+        };
+
+        if (existingBlock) {
+          await updateAutomationBlock(node.id, {
+            type: blockData.type,
+            config: blockData.config,
+          });
+        } else {
+          const newBlock = await createAutomationBlock(blockData);
+          blockMapRef.current.set(newBlock.id, newBlock);
+        }
+      }
+
+      // Save all connections
+      for (const edge of edges) {
+        const existingConnection = connectionMapRef.current.get(edge.id);
+        if (!existingConnection) {
+          const newConnection = await createAutomationBlockConnection({
+            from_block_id: edge.source,
+            to_block_id: edge.target,
+          });
+          connectionMapRef.current.set(newConnection.id, newConnection);
+        }
+      }
+
+      alert('Otomasyon başarıyla kaydedildi!');
+    } catch (err) {
+      console.error('Error saving automation:', err);
+      setError('Otomasyon kaydedilirken bir hata oluştu');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const onConnect = useCallback(
-    (params: Connection) => {
-      console.log('[Backend API] Yeni bağlantı oluşturuldu:', params);
-      setEdges((eds) => addEdge(params, eds));
+    async (params: Connection) => {
+      const newEdge = {
+        id: `edge-${Date.now()}`,
+        source: params.source!,
+        target: params.target!,
+      };
+      setEdges((eds) => addEdge(newEdge, eds));
     },
     [setEdges]
   );
 
-  const onNodeClick = useCallback((_event: React.MouseEvent, node: Node) => {
-    console.log('[Backend API] Node tıklandı:', {
-      id: node.id,
-      label: node.data.label,
-      position: node.position,
-    });
-  }, []);
+  const handleNodesChange = useCallback(
+    (changes: NodeChange[]) => {
+      // Handle node deletion
+      changes.forEach(async (change) => {
+        if (change.type === 'remove') {
+          const block = blockMapRef.current.get(change.id);
+          if (block) {
+            try {
+              await deleteAutomationBlock(change.id);
+              blockMapRef.current.delete(change.id);
+            } catch (err) {
+              console.error('Error deleting block:', err);
+            }
+          }
+        }
+      });
+      onNodesChange(changes);
+    },
+    [onNodesChange]
+  );
 
-  const onEdgeClick = useCallback((_event: React.MouseEvent, edge: Edge) => {
-    console.log('[Backend API] Edge tıklandı:', {
-      id: edge.id,
-      source: edge.source,
-      target: edge.target,
-    });
-  }, []);
-
-  const onDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
-  }, []);
+  const handleEdgesChange = useCallback(
+    (changes: EdgeChange[]) => {
+      // Handle edge deletion
+      changes.forEach(async (change) => {
+        if (change.type === 'remove') {
+          const connection = connectionMapRef.current.get(change.id);
+          if (connection) {
+            try {
+              await deleteAutomationBlockConnection(change.id);
+              connectionMapRef.current.delete(change.id);
+            } catch (err) {
+              console.error('Error deleting connection:', err);
+            }
+          }
+        }
+      });
+      onEdgesChange(changes);
+    },
+    [onEdgesChange]
+  );
 
   const onDrop = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
@@ -132,6 +335,7 @@ function FlowCanvas() {
 
       const type = event.dataTransfer.getData('application/reactflow');
       const label = event.dataTransfer.getData('label');
+      const description = event.dataTransfer.getData('description');
 
       if (!type) return;
 
@@ -140,43 +344,177 @@ function FlowCanvas() {
         y: event.clientY,
       });
 
-      const newNode: Node = {
-        id: `node-${Date.now()}`,
-        type,
-        data: { label },
-        position,
-      };
+      const nodeId = `node-${Date.now()}`;
+      let newNode: Node;
 
-      console.log('[Backend API] Yeni node oluşturuldu:', newNode);
+      // Create node based on type
+      switch (type) {
+        case 'imageGenerator':
+          newNode = createImageGeneratorNode(nodeId, position) as Node;
+          break;
+        default:
+          newNode = {
+            id: nodeId,
+            type,
+            data: { label, type, description } as Record<string, unknown>,
+            position,
+          };
+      }
+
       setNodes((nds) => [...nds, newNode]);
     },
     [screenToFlowPosition, setNodes]
   );
 
+  const onDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+  }, []);
+
+  const handleNodeClick = useCallback((_event: React.MouseEvent, node: Node) => {
+    setSelectedNode(node);
+  }, []);
+
+  const handleConfigUpdate = useCallback(
+    (nodeId: string, newConfig: any) => {
+      setNodes((nds) =>
+        nds.map((node) =>
+          node.id === nodeId
+            ? {
+                ...node,
+                data: {
+                  ...node.data,
+                  config: newConfig,
+                },
+              }
+            : node
+        )
+      );
+    },
+    [setNodes]
+  );
+
+  const handleCloseConfigPanel = useCallback(() => {
+    setSelectedNode(null);
+  }, []);
+
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
   return (
-    <div className="flex-1 h-full" ref={reactFlowWrapper}>
+    <div className="flex-1 h-full relative" ref={reactFlowWrapper}>
+      {/* Header */}
+      <Box
+        sx={{
+          position: 'absolute',
+          top: 20,
+          left: 20,
+          right: 20,
+          zIndex: 1000,
+          display: 'flex',
+          gap: 2,
+          alignItems: 'center',
+        }}
+      >
+        <IconButton
+          onClick={() => router.push('/dashboard/automation')}
+          sx={{
+            background: 'rgba(0,0,0,0.7)',
+            backdropFilter: 'blur(10px)',
+            color: 'white',
+            '&:hover': { background: 'rgba(0,0,0,0.8)' },
+          }}
+        >
+          <Icon icon="mdi:arrow-left" width={24} height={24} />
+        </IconButton>
+
+        <Box sx={{ flex: 1 }} />
+
+        <Button
+          variant="contained"
+          onClick={handleExecute}
+          disabled={executing}
+          startIcon={executing ? <CircularProgress size={16} /> : <Icon icon="mdi:play" width={20} height={20} />}
+          sx={{
+            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+            '&:hover': {
+              background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+            },
+          }}
+        >
+          {executing ? 'Çalıştırılıyor...' : 'Çalıştır'}
+        </Button>
+
+        <Button
+          variant="contained"
+          onClick={handleSave}
+          disabled={saving}
+          startIcon={saving ? <CircularProgress size={16} /> : <Icon icon="mdi:content-save" width={20} height={20} />}
+          sx={{
+            background: 'linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%)',
+            '&:hover': {
+              background: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+            },
+          }}
+        >
+          {saving ? 'Kaydediliyor...' : 'Kaydet'}
+        </Button>
+      </Box>
+
+      {/* Error Alert */}
+      {error && (
+        <Box sx={{ position: 'absolute', top: 100, left: 20, right: 20, zIndex: 1000 }}>
+          <Alert severity="error" onClose={() => setError(null)}>
+            {error}
+          </Alert>
+        </Box>
+      )}
+
       <ReactFlow
         colorMode='dark'
         nodes={nodes}
         edges={edges}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
+        nodeTypes={nodeTypesConfig}
+        onNodesChange={handleNodesChange}
+        onEdgesChange={handleEdgesChange}
         onConnect={onConnect}
-        onNodeClick={onNodeClick}
-        onEdgeClick={onEdgeClick}
+        onNodeClick={handleNodeClick}
         onDrop={onDrop}
         onDragOver={onDragOver}
+        elevateNodesOnSelect={false}
+        nodesDraggable={true}
         fitView
+        defaultEdgeOptions={{
+          style: {
+            stroke: '#ffffff',
+            strokeWidth: 2,
+          },
+        }}
       >
         <Controls />
-        <MiniMap />
-        <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
+        <MiniMap
+          nodeColor={() => '#ffffff'}
+          maskColor="rgba(0, 0, 0, 0.8)"
+        />
+        <Background variant={BackgroundVariant.Dots} gap={16} size={2} color="rgb(255, 255, 255)" />
       </ReactFlow>
+
+      {/* Block Config Panel */}
+      <BlockConfigPanel
+        selectedNode={selectedNode}
+        onClose={handleCloseConfigPanel}
+        onUpdate={handleConfigUpdate}
+      />
     </div>
   );
 }
 
-export default function Home() {
+export default function Canvas() {
   return (
     <ReactFlowProvider>
       <div className="flex w-screen h-screen">

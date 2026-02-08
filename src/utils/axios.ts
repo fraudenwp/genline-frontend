@@ -53,5 +53,10 @@ export const endpoints = {
     me: '/user/me/',
     create: '/user/create/',
   },
+  automation: {
+    root: '/automation/',
+    block: '/automation/block/',
+    connection: '/automation/connection/',
+  },
 
 };
